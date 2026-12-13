@@ -33,6 +33,7 @@ import {
     instanceName,
     Config,
     DEFAULT_ICON_FILE,
+    DEFAULT_FAVICON_FILE,
     helpUrl,
     instanceIcon,
     instancePage,
@@ -123,6 +124,10 @@ const joinReasonEnv = () => {
 
 export function TestClientAssets(app: Application) {
     const noCache = { setHeaders: (res: Response) => res.set("Cache-Control", "no-cache") };
+    app.get(
+        ["/assets/favicon.ico", "/favicon.ico", "/assets/favicon.svg", "/favicon.svg"],
+        (req, res) => void sendBrandImage(res, instanceIcon() ?? { file: DEFAULT_FAVICON_FILE }, "no-cache"),
+    );
     app.get(["/manifest.webmanifest", "/manifest.json"], (req, res) => {
         res.set("Cache-Control", "no-cache");
         res.type("application/manifest+json").send(JSON.stringify(appManifest()));
