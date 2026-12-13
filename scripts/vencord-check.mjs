@@ -71,13 +71,11 @@ const browser = await playwright.chromium.launch({
 const page = await browser.newPage();
 await page.route(/\/assets\/vencord\/vencord\.js/, (route) => route.fulfill({ contentType: "text/javascript", body: readFileSync(reporterScript, "utf8") }));
 
-let loadingChunks = false;
 let finish;
 const finished = new Promise((resolve) => (finish = resolve));
 const describe = (handle) => handle.evaluate((value) => (value instanceof Error ? value.message : typeof value === "string" ? value : JSON.stringify(value))).catch(() => "");
 
 page.on("console", async (message) => {
-    if (/LazyChunkLoader:.*Loading all chunks/.test(message.text())) loadingChunks = true;
     const args = message.args();
     const first = args[0] ? await describe(args[0]) : "";
     if (first === "[REPORTER_META]") {
@@ -116,8 +114,6 @@ page.on("pageerror", (error) => {
 
 const started = Date.now();
 await page.goto(`${origin}/login`);
-await page.waitForFunction(() => typeof window.Vencord?.Webpack?._initReporter === "function" && typeof window.Vencord?.Webpack?.wreq === "function", null, { timeout });
-if (!loadingChunks) await page.evaluate(() => Vencord.Webpack._initReporter());
 const outcome = await Promise.race([finished, new Promise((resolve) => setTimeout(() => resolve("timeout"), timeout))]);
 await browser.close().catch(() => {});
 
