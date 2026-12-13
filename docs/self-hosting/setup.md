@@ -205,6 +205,8 @@ The free Shop lists `assets/collectibles.json` and `assets/profile-effects.json`
       - ./assets/profile-effects.json:/app/assets/profile-effects.json:ro
 ```
 
+To make both files from your own Discord session, open DevTools on discord.com, turn on Preserve log in the Network tab, open the Shop and every collection, then save the HAR and run `bun scripts/ops/shop-catalog-from-har.mjs recording.har`. It reads the HAR offline, keeps only the `collectibles-categories` and profile effect responses from discord.com and writes `assets/collectibles.json` and `assets/profile-effects.json`. No headers, cookies or token reach the output, but the HAR itself holds your token, so delete it afterwards.
+
 Or set `COLLECTIBLES_EXTERNAL_REFRESH=true`, `COLLECTIBLES_CATALOG_URL` and `PROFILE_EFFECTS_CATALOG_URL` without read-only mounts. The server then downloads both every 12 hours, or every `COLLECTIBLES_REFRESH_HOURS`, and keeps the last good copy in memory. It also tries to save the copy in `assets`, which only lasts on a native install where that directory is writable. The admin dashboard's Shop catalogue card shows the source and the last error.
 
 ### Steam avatar frames
