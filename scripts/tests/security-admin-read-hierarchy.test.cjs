@@ -80,7 +80,7 @@ for (const file of ["index.ts", "mfa.ts", "sessions/index.ts", "invites/index.ts
     });
 }
 
-test("customization reads such as settings, widgets and pride badges are hierarchy gated", async () => {
+test("customization reads such as settings and widgets are hierarchy gated", async () => {
     const { adminCustomizationTarget } = loadModule("src/api/util/handlers/AdminUserCustomization.ts", {
         "@spacebar/database": { AuditLog: {}, User: { findOneOrFail: async () => ({ id: "admin", rights: "8", bot: false, federated_instance: null }) } },
         "@spacebar/util": { loadStaffRoles: async () => ({}) },

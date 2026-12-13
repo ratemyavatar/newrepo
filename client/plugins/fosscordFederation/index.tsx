@@ -771,7 +771,7 @@ function InstanceTag({ instance }: { instance: string }) {
     );
 }
 
-type RemoteBadge = { id: string; kind: "pride" | "staff" | "badge"; description: string; label: string | null; icon_url: string | null };
+type RemoteBadge = { id: string; kind: "staff" | "badge"; description: string; label: string | null; icon_url: string | null };
 type RemoteBadges = { instance: string | null; badges: RemoteBadge[] };
 const REMOTE_BADGE_TTL = 60_000;
 const remoteBadgeCache = new Map<string, { at: number; value: Promise<RemoteBadges> }>();

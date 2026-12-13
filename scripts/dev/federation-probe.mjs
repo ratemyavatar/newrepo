@@ -863,16 +863,15 @@ async function serverDecorationCases({ alice, bob, adminB, guildId, mirror, bobO
 
 async function badgeCases({ alice, admin, bob, adminB, aliceOnB, dmId }) {
     const tinyPng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-    const pride = await call(A, "PATCH", "/users/@me/pride-badges", alice.token, { flags: ["transgender"] });
     const role = await call(A, "POST", "/admin/staff/roles", admin.token, { name: "Moderator", show_badge: true });
     const roleId = role.body?.id ?? role.body?.role?.id ?? (await call(A, "GET", "/admin/staff/roles", admin.token)).body?.roles?.find((entry) => entry.name === "Moderator")?.id;
     const assigned = await call(A, "PUT", `/admin/users/${alice.id}/staff-roles`, admin.token, { role_ids: [roleId] });
     const helper = await call(A, "POST", "/admin/badges", admin.token, { description: "Bug catcher", icon_data: tinyPng });
     const granted = await call(A, "PATCH", `/admin/users/${alice.id}`, admin.token, { badge_ids: [helper.body?.id] });
     check(
-        "alice's home gives her a pride flag, a staff role with a badge and an admin badge",
-        pride.status === 200 && !!roleId && assigned.status === 200 && !!helper.body?.id && granted.status === 200,
-        `${pride.status} ${role.status} ${assigned.status} ${helper.status} ${granted.status} ${JSON.stringify(assigned.body).slice(0, 200)}`,
+        "alice's home gives her a staff role with a badge and an admin badge",
+        !!roleId && assigned.status === 200 && !!helper.body?.id && granted.status === 200,
+        `${role.status} ${assigned.status} ${helper.status} ${granted.status} ${JSON.stringify(assigned.body).slice(0, 200)}`,
     );
     const homeProfile = await call(A, "GET", `/users/${alice.id}/profile`, admin.token);
     check(
@@ -884,22 +883,16 @@ async function badgeCases({ alice, admin, bob, adminB, aliceOnB, dmId }) {
     const remote = await call(B, "GET", `/users/${aliceOnB}/remote-badges`, bob.token);
     const badges = remote.body?.badges ?? [];
     const staff = badges.filter((badge) => badge.kind === "staff");
-    const flag = badges.find((badge) => badge.kind === "pride");
     const plain = badges.find((badge) => badge.kind === "badge");
     check(
         "bob's instance lists alice's badges from her home under her instance",
-        remote.status === 200 && remote.body?.instance === A.id && badges.length === 3,
+        remote.status === 200 && remote.body?.instance === A.id && badges.length === 2,
         JSON.stringify(remote.body).slice(0, 600),
     );
     check(
         "her home's staff badge shows as staff of her instance with no icon",
         staff.length === 1 && staff[0].icon_url === null && staff[0].label === `Staff on ${A.id}` && staff[0].description.startsWith(`Staff on ${A.id}: `),
         JSON.stringify(staff),
-    );
-    check(
-        "her pride badge is drawn from bob's own copy of the flag and names her instance",
-        flag?.icon_url === `${B.origin}/badge-icons/pride_transgender.png` && flag?.description === `Transgender · ${A.id}`,
-        JSON.stringify(flag),
     );
     check(
         "her admin badge goes through bob's media proxy and names her instance",
@@ -1003,8 +996,8 @@ async function badgeCases({ alice, admin, bob, adminB, aliceOnB, dmId }) {
             JSON.stringify({ ...panel, staffArt }),
         );
         check(
-            "the remote group shows the pride flag and the admin badge as images",
-            panel.images.length === 2 && panel.images.every((src) => src?.startsWith(B.origin)),
+            "the remote group shows the admin badge as an image",
+            panel.images.length === 1 && panel.images.every((src) => src?.startsWith(B.origin)),
             JSON.stringify(panel.images),
         );
     } finally {

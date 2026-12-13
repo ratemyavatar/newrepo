@@ -21,7 +21,6 @@ import {
     releaseInvite,
 } from "@spacebar/api/util";
 import { assertIdentityNameAllowed } from "@spacebar/util/util/IdentityModeration";
-import { isPrideBadgeSelection } from "@spacebar/api/util/utility/prideBadgeSelection";
 import { assessSignup, logSignupAssessment, signupPasswordKey } from "@spacebar/api/util/utility/signupGuard";
 import { route } from "@spacebar/api/middlewares";
 import { Invite, User, ValidRegistrationToken } from "@spacebar/database";
@@ -104,15 +103,6 @@ router.post(
                 consent: {
                     code: "CONSENT_REQUIRED",
                     message: req.t("auth:register.CONSENT_REQUIRED"),
-                },
-            });
-        }
-
-        if (body.pride_badges !== undefined && !isPrideBadgeSelection(body.pride_badges)) {
-            throw FieldErrors({
-                pride_badges: {
-                    code: "BASE_TYPE_INVALID",
-                    message: "Choose flags from the pride badge catalog.",
                 },
             });
         }

@@ -1,6 +1,5 @@
 import type { User } from "@spacebar/database";
 import { FieldErrors } from "@spacebar/util";
-import { PRIDE_BADGES } from "./prideBadges";
 import { STAFF_BADGE_ID } from "./staffBadge";
 
 export const MAX_BADGE_SETTING_IDS = 256;
@@ -12,8 +11,7 @@ export interface BadgeSettings {
 
 export const isStaffBadge = (badge: { id: string }) => badge.id === STAFF_BADGE_ID || badge.id.startsWith("staff-role-");
 
-const prideBadgeIds: ReadonlySet<string> = new Set(PRIDE_BADGES.map((badge) => badge.id as string));
-const isHideable = (badge: { id: string }) => !isStaffBadge(badge) && !prideBadgeIds.has(badge.id);
+const isHideable = (badge: { id: string }) => !isStaffBadge(badge);
 
 export const badgeSettings = (user: Pick<User, "account_preferences">): BadgeSettings => ({
     display_order: user.account_preferences?.badge_settings?.display_order ?? [],

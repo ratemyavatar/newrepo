@@ -6,7 +6,7 @@ import { localProfileBadges } from "./remoteBadges";
 export const DIRECTORY_STAFF_BADGE_ID = 22;
 
 type ProfileBadge = Awaited<ReturnType<typeof localProfileBadges>>[number];
-type BadgeOwner = Pick<User, "id" | "badge_ids" | "federated_instance" | "pride_badges" | "account_preferences">;
+type BadgeOwner = Pick<User, "id" | "badge_ids" | "federated_instance" | "account_preferences">;
 
 const iconUrl = (icon: string) => `${(Config.get().cdn.endpointPublic || Config.get().api.endpointPublic || "").replace(/\/$/, "")}/badge-icons/${icon}.png`;
 
@@ -39,7 +39,7 @@ export async function loadBadgeOwner(userId: string, viewerId: string) {
     if (!/^\d{1,20}$/.test(id)) throw DiscordApiErrors.UNKNOWN_USER;
     const user = await User.findOne({
         where: { id },
-        select: { id: true, badge_ids: true, federated_instance: true, pride_badges: true, account_preferences: true },
+        select: { id: true, badge_ids: true, federated_instance: true, account_preferences: true },
     });
     if (!user) throw DiscordApiErrors.UNKNOWN_USER;
     return { user, self: user.id === viewerId };

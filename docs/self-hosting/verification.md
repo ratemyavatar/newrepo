@@ -4,7 +4,7 @@ An approved instance federates with every other approved instance, and its admin
 
 ## Requirements
 
-- A recent Meowcord version with federation on, over HTTPS, with registration captchas and pride flags on and nothing behind a paywall.
+- A recent Meowcord version with federation on, over HTTPS, with registration captchas on and nothing behind a paywall.
 - Active moderation, and a way for the project's moderators to reach you. Put your Discord username in your pull request.
 - A public Terms of Service that bans:
   - sexual content of any kind, including pornography and non-consensual intimate media such as sharing or threatening to share private sexual images, AI-generated or deepfake ones included.

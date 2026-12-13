@@ -13,9 +13,8 @@ const {
 const { federatedMediaKind } = require("../../dist/util/util/federation/Media.js");
 
 const ORIGIN = "https://cat.example";
-const PRIDE = new Set(["transgender", "rainbow"]);
 const icon = (hash = "0123456789abcdef0123456789abcdef") => `${ORIGIN}/badge-icons/${hash}.png`;
-const clean = (raw, extra = {}) => sanitizeRemoteBadges(raw, { origin: ORIGIN, prideFlags: PRIDE, ...extra });
+const clean = (raw, extra = {}) => sanitizeRemoteBadges(raw, { origin: ORIGIN, ...extra });
 
 test("a plain badge with an icon on the sender's origin is kept without its link", () => {
     const [badge, ...rest] = clean([{ id: "badge-77", description: "Helper of the month", icon: icon(), link: "https://evil.example/track" }]);
@@ -43,18 +42,7 @@ test("control, bidi and zero width characters are stripped from descriptions", (
 });
 
 test("ids that collide with this instance's own badges are dropped", () => {
-    for (const id of [
-        "1",
-        "staff",
-        "STAFF",
-        "partner",
-        "certified_moderator",
-        "staff-role-3",
-        "8000000000000000006",
-        "premium_tenure_1_month_v2",
-        "guild_booster_lvl9",
-        "legacy_username",
-    ]) {
+    for (const id of ["1", "staff", "STAFF", "partner", "certified_moderator", "staff-role-3", "premium_tenure_1_month_v2", "guild_booster_lvl9", "legacy_username"]) {
         assert.ok(isReservedBadgeId(id), id);
         assert.deepEqual(clean([{ id, description: "Helper", icon: icon() }]), [], id);
     }
@@ -144,12 +132,6 @@ test("staff words only count as whole words, so supporter and community badges k
         assert.equal(clean([{ id, description, icon: icon() }])[0]?.kind, "staff", `${id} ${description}`);
 });
 
-test("known pride flags keep their flag id and drop the sender's icon", () => {
-    const [badge] = clean([{ id: "pride-transgender", description: "Transgender", icon: "https://evil.example/track.png", pride_flag: "transgender" }]);
-    assert.deepEqual(badge, { id: "pride-transgender", kind: "pride", description: "Transgender", pride_flag: "transgender" });
-    assert.deepEqual(clean([{ id: "pride-made-up", description: "Made up", icon: "https://evil.example/x.png", pride_flag: "made-up" }]), []);
-});
-
 test("stored badges are read back strictly", () => {
     const stored = [
         { id: "a", kind: "staff", description: "Staff" },
@@ -161,10 +143,10 @@ test("stored badges are read back strictly", () => {
         null,
     ];
     assert.deepEqual(
-        readStoredBadges(stored, PRIDE).map((badge) => badge.id),
-        ["a", "b", "e"],
+        readStoredBadges(stored).map((badge) => badge.id),
+        ["a", "e"],
     );
-    assert.deepEqual(readStoredBadges("nope", PRIDE), []);
+    assert.deepEqual(readStoredBadges("nope"), []);
 });
 
 test("tooltips name the instance and staff badges say whose staff they are", () => {

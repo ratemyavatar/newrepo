@@ -280,13 +280,12 @@ A relayed `PATCH /guilds/<id>/members/@me` carries `avatar_decoration_sku_id` as
 The public profile carries `badges`, a list of at most 12 entries in the order the home shows them:
 
 ```json
-{ "id": "pride-transgender", "description": "Transgender", "icon": "https://meow.example/badge-icons/pride_transgender.png", "pride_flag": "transgender" }
+{ "id": "badge-1", "description": "Bug catcher", "icon": "https://meow.example/badge-icons/0123456789abcdef.png" }
 ```
 
-- `id` is at most 64 characters of letters, digits, `_`, `.`, `:` and `-`. The home writes badges its admins gave as `badge-<id>`, its staff role badge as `role-<role id>` and pride flags as `pride-<flag id>`, so they never collide with the ids receivers use themselves.
+- `id` is at most 64 characters of letters, digits, `_`, `.`, `:` and `-`. The home writes badges its admins gave as `badge-<id>`, its staff role badge as `role-<role id>`, so they never collide with the ids receivers use themselves.
 - `description` is at most 100 characters.
 - `icon` is an absolute `https` URL, or `http` on `localhost`, `127.0.0.1` or `[::1]`, of the form `<instance address>/badge-icons/<hash>.png` on the home's own address.
-- `pride_flag` is set on pride badges and holds the flag id from the pride catalog, such as `transgender`.
 - `staff` is `true` on the staff badge and on staff role badges.
 - `link` is never sent, and receivers ignore it.
 

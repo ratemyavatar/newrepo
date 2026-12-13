@@ -61,7 +61,7 @@ test("customization target uses explicit user and protects staff at or above the
     assert.deepEqual(Object.keys(reads[0].select), ["id", "rights", "bot", "federated_instance"]);
 });
 test("customization reads need VIEW_USERS and writes need MANAGE_USERS before target loading", () => {
-    for (const name of ["pride-badges", "widgets", "settings", "customization-audit"]) {
+    for (const name of ["widgets", "settings", "customization-audit"]) {
         const source = fs.readFileSync(`src/api/routes/admin/users/#user_id/${name}.ts`, "utf8");
         const reads = source.match(/router\.get\("\/", route\(\{[^}]*right: "VIEW_USERS"[^}]*spacebarOnly: true/g) || [];
         const writes = source.match(/router\.(put|patch)\("\/", route\(\{[^}]*right: "MANAGE_USERS"[^}]*spacebarOnly: true/g) || [];
@@ -166,7 +166,6 @@ test("preference changes never save the user entity or reset excluded security/p
         id: "target",
         settings,
         mfa_enabled: false,
-        pride_badges: [],
     };
     const proto = { userSettings: {} };
     const manager = {

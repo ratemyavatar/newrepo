@@ -1166,22 +1166,6 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
-    "PrideBadgesSchema": {
-        "type": "object",
-        "properties": {
-            "flags": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "flags"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
     "GuildAvailableSchema": {
         "type": "object",
         "properties": {
@@ -6737,12 +6721,6 @@
             "global_name": {
                 "maxLength": 32,
                 "type": "string"
-            },
-            "pride_badges": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
             },
             "join_reason": {
                 "description": "Why the person wants to join, when the instance asks for it",
@@ -18068,9 +18046,6 @@
                                     "type": "string"
                                 },
                                 "description": {
-                                    "type": "string"
-                                },
-                                "pride_flag": {
                                     "type": "string"
                                 },
                                 "icon": {

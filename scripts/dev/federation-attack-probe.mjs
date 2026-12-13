@@ -862,7 +862,6 @@ async function main() {
                 { id: "staff", description: `${T.id} Staff`, icon: icon("abc") },
                 { id: "1", description: "Staff", icon: icon(STAFF_ART) },
                 { id: "staff-role-1", description: "Staff", icon: icon("abc") },
-                { id: "8000000000000000006", description: "Transgender", icon: icon("abc") },
                 { id: "badge-official", description: "Official Meowcord Staff", icon: icon("abc") },
                 { id: "badge-zw", description: `Meow St${zeroWidth}aff`, icon: icon("abc") },
                 { id: "badge-cool-art", description: "Cool person", icon: icon(STAFF_ART) },
@@ -870,7 +869,6 @@ async function main() {
                 { id: "badge-query", description: "Pixel two", icon: `${icon("abc")}?u=${alice.id}` },
                 { id: "badge-long", description: `${"Long ".repeat(1000)}${hidden}`, icon: icon("abc") },
                 { id: "badge-link", description: `Click${hidden}me`, icon: icon("abc"), link: "https://evil.example/" },
-                { id: "pride-fake", description: "Not a flag", pride_flag: "transgender", icon: "https://tracker.example/flag.png" },
                 ...Array.from({ length: 40 }, (_, i) => ({ id: `badge-filler-${i}`, description: `Filler ${i}`, icon: icon(`filler${i}`) })),
             ],
         });
@@ -883,11 +881,7 @@ async function main() {
             answer.status === 200 && answer.body?.instance === ROGUE.id && stored.length > 0,
             `${answer.status} ${JSON.stringify(answer.body).slice(0, 300)}`,
         );
-        check(
-            "a home can't reuse this instance's staff, system or pride badge ids",
-            !["staff", "1", "staff-role-1", "8000000000000000006"].some((id) => ids.includes(id)),
-            JSON.stringify(ids),
-        );
+        check("a home can't reuse this instance's staff or system badge ids", !["staff", "1", "staff-role-1"].some((id) => ids.includes(id)), JSON.stringify(ids));
         const staff = badges.filter((badge) => badge.kind === "staff");
         check(
             "a home's staff claims show as staff of the home with no icon, hidden characters included",
@@ -917,12 +911,6 @@ async function main() {
             JSON.stringify(stored).slice(0, 200),
         );
         check("at most 12 remote badges are kept", stored.length === 12 && badges.length === 12, String(stored.length));
-        const flag = badges.find((badge) => badge.kind === "pride");
-        check(
-            "a pride flag claim is drawn from this instance's own flag art and name",
-            flag?.icon_url === `${T.origin}/badge-icons/pride_transgender.png` && flag.description === `Transgender · ${ROGUE.id}`,
-            JSON.stringify(flag),
-        );
         const proxied = badges.find((badge) => badge.kind === "badge");
         const before = rogueSeen.filter((line) => line.includes("/badge-icons/")).length;
         const fetched = proxied ? await fetch(proxied.icon_url) : null;

@@ -289,40 +289,6 @@ await check("users", "profile fetch with mutuals and badges", async () => {
         note: `badges=${r.body.badges?.map((b) => b.id).join(",")} mutual_guilds=${r.body.mutual_guilds?.length} mutual_friends=${r.body.mutual_friends?.length}`,
     };
 });
-await check("users", "badge directory lists own badges", async () => {
-    const before = (await call("GET", "/users/@me/pride-badges", A)).body?.flags ?? [];
-    await call("PATCH", "/users/@me/pride-badges", A, { flags: ["rainbow", "transgender"] });
-    const r = await call("GET", "/users/@me/badges", A);
-    const single = r.body?.badges?.[0] && (await call("GET", `/users/${me.id}/badges/${r.body.badges[0].badge_id}`, B));
-    await call("PATCH", "/users/@me/pride-badges", A, { flags: before });
-    return {
-        ok: r.status === 200 && r.body.badges.length >= 2 && r.body.badges.every((b) => b.owned && typeof b.simple_icon_url === "string") && single?.status === 200,
-        note: `${r.status} ${r.body?.badges?.map((b) => b.name).join(",")} single=${single?.status}`,
-    };
-});
-await check("users", "badge settings reorder and keep pride badges visible", async () => {
-    const before = (await call("GET", "/users/@me/pride-badges", A)).body?.flags ?? [];
-    await call("PATCH", "/users/@me/pride-badges", A, { flags: ["rainbow", "transgender", "bisexual"] });
-    const [first, second, third] = (await call("GET", "/users/@me/badges", A)).body.badges.map((b) => String(b.badge_id)).slice(-3);
-    const saved = await call("PATCH", "/users/@me/badges/settings", A, { display_order: [second, first], hidden_badges: [third] });
-    const own = (await call("GET", "/users/@me/badges", A)).body.badges;
-    const profile = (await call("GET", `/users/${me.id}/profile`, B)).body.badges.map((b) => b.id);
-    const shownToOthers = await call("GET", `/users/${me.id}/badges/${third}`, B);
-    const bad = await call("PATCH", "/users/@me/badges/settings", A, { hidden_badges: "all" });
-    await call("PATCH", "/users/@me/badges/settings", A, { display_order: [], hidden_badges: [] });
-    await call("PATCH", "/users/@me/pride-badges", A, { flags: before });
-    return {
-        ok:
-            saved.status === 200 &&
-            saved.body?.hidden_badges?.length === 0 &&
-            own.find((b) => String(b.badge_id) === third)?.hidden === false &&
-            profile.indexOf(second) < profile.indexOf(first) &&
-            profile.includes(third) &&
-            shownToOthers.status === 200 &&
-            bad.status === 400,
-        note: `${saved.status} ${JSON.stringify(saved.body)} profile=${profile.join(",")} shown=${shownToOthers.status} bad=${bad.status}`,
-    };
-});
 await check("users", "premium (nitro) granted", async () => ({
     ok: me.premium_type === 2,
     note: `premium_type=${me.premium_type}`,

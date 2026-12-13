@@ -2,13 +2,12 @@ export const MAX_REMOTE_BADGES = 12;
 export const MAX_REMOTE_BADGE_DESCRIPTION = 100;
 const MAX_REMOTE_BADGE_ENTRIES = 64;
 
-export type RemoteBadgeKind = "pride" | "staff" | "badge";
+export type RemoteBadgeKind = "staff" | "badge";
 
 export interface RemoteBadge {
     id: string;
     kind: RemoteBadgeKind;
     description: string;
-    pride_flag?: string;
     icon?: string;
 }
 
@@ -16,7 +15,6 @@ export interface WireBadge {
     id: string;
     description: string;
     icon: string;
-    pride_flag?: string;
     staff?: boolean;
 }
 
@@ -45,7 +43,6 @@ const RESERVED_BADGE_IDS = new Set([
 ]);
 
 const RESERVED_BADGE_PREFIXES = ["staff-role-", "premium_", "guild_booster_", "application_"];
-const PRIDE_BADGE_ID = /^80{12,}\d{1,6}$/;
 const BADGE_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 const ICON_PATH = /^\/badge-icons\/([A-Za-z0-9_-]{1,64})\.png$/;
 const STAFF_WORDS = /\b(?:staff\w*|official\w*|admin\w*|moderat\w*|mods?|team|employees?|system|operators?|owners?|support|trust\s*(?:and|&)\s*safety)\b/i;
@@ -54,7 +51,7 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export const isReservedBadgeId = (id: string) => {
     const lower = id.toLowerCase();
-    return RESERVED_BADGE_IDS.has(lower) || PRIDE_BADGE_ID.test(id) || RESERVED_BADGE_PREFIXES.some((prefix) => lower.startsWith(prefix));
+    return RESERVED_BADGE_IDS.has(lower) || RESERVED_BADGE_PREFIXES.some((prefix) => lower.startsWith(prefix));
 };
 
 export const cleanBadgeText = (value: unknown, max = MAX_REMOTE_BADGE_DESCRIPTION) => {
@@ -92,26 +89,18 @@ export const remoteBadgeIcon = (value: unknown, origin: string) => {
     return ICON_PATH.exec(url.pathname)?.[1] ?? null;
 };
 
-export function sanitizeRemoteBadges(
-    raw: unknown,
-    options: { origin: string; prideFlags: ReadonlySet<string>; reserved?: (id: string) => boolean; reservedIcon?: (icon: string) => boolean },
-): RemoteBadge[] {
+export function sanitizeRemoteBadges(raw: unknown, options: { origin: string; reserved?: (id: string) => boolean; reservedIcon?: (icon: string) => boolean }): RemoteBadge[] {
     if (!Array.isArray(raw)) return [];
     const kept: RemoteBadge[] = [];
     const seen = new Set<string>();
     for (const entry of raw.slice(0, MAX_REMOTE_BADGE_ENTRIES)) {
         if (kept.length >= MAX_REMOTE_BADGES) break;
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
-        const { id, description, icon, pride_flag, staff } = entry as Record<string, unknown>;
+        const { id, description, icon, staff } = entry as Record<string, unknown>;
         if (typeof id !== "string" || !BADGE_ID.test(id) || seen.has(id)) continue;
         if (isReservedBadgeId(id) || options.reserved?.(id)) continue;
         const text = cleanBadgeText(description);
         if (!text) continue;
-        if (typeof pride_flag === "string" && options.prideFlags.has(pride_flag)) {
-            seen.add(id);
-            kept.push({ id, kind: "pride", description: text, pride_flag });
-            continue;
-        }
         if (staff === true || id.startsWith("role-") || looksLikeStaffBadge(id, text)) {
             seen.add(id);
             kept.push({ id, kind: "staff", description: text });
@@ -125,7 +114,7 @@ export function sanitizeRemoteBadges(
     return kept;
 }
 
-export const readStoredBadges = (value: unknown, prideFlags: ReadonlySet<string>): RemoteBadge[] =>
+export const readStoredBadges = (value: unknown): RemoteBadge[] =>
     Array.isArray(value)
         ? value
               .filter(
@@ -134,9 +123,7 @@ export const readStoredBadges = (value: unknown, prideFlags: ReadonlySet<string>
                       typeof entry === "object" &&
                       typeof entry.id === "string" &&
                       typeof entry.description === "string" &&
-                      (entry.kind === "staff" ||
-                          (entry.kind === "pride" && prideFlags.has(entry.pride_flag)) ||
-                          (entry.kind === "badge" && typeof entry.icon === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(entry.icon))),
+                      (entry.kind === "staff" || (entry.kind === "badge" && typeof entry.icon === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(entry.icon))),
               )
               .slice(0, MAX_REMOTE_BADGES)
         : [];

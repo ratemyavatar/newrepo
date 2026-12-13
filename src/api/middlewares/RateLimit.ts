@@ -331,7 +331,6 @@ export async function initRateLimits(app: Router) {
     app.use("/auth/login", rateLimit(routes.auth.login));
     app.use(["/auth/appeal", "/auth/mfa", "/mfa/finish", "/auth/conditional", "/auth/passwordless", "/auth/forgot", "/auth/reset", "/auth/verify"], rateLimit(routes.auth.login));
     app.use("/auth/register", rateLimit({ onlyIp: true, success: true, ...routes.auth.register }));
-    app.get("/auth/pride-badges", rateLimit({ bucket: "auth/pride-badges", onlyIp: true, count: 30, window: 60 }));
     app.get("/auth/instance-invite", rateLimit({ bucket: "auth/instance-invite", onlyIp: true, count: 30, window: 60 }));
     applyRouteLimits(app, anonymousRouteLimits);
 }

@@ -1125,20 +1125,6 @@
                     "view_nsfw_guilds"
                 ]
             },
-            "PrideBadgesSchema": {
-                "type": "object",
-                "properties": {
-                    "flags": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    }
-                },
-                "required": [
-                    "flags"
-                ]
-            },
             "GuildAvailableSchema": {
                 "type": "object",
                 "properties": {
@@ -4453,6 +4439,10 @@
                     "primary_guild": {
                         "$ref": "#/components/schemas/PrimaryGuild"
                     },
+                    "avatar_corner_radius": {
+                        "type": "integer",
+                        "nullable": true
+                    },
                     "mfa_enabled": {
                         "type": "boolean"
                     },
@@ -6219,12 +6209,6 @@
                         "maxLength": 32,
                         "type": "string"
                     },
-                    "pride_badges": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
                     "join_reason": {
                         "description": "Why the person wants to join, when the instance asks for it",
                         "maxLength": 4000,
@@ -6873,6 +6857,12 @@
                     "nameplate_sku_id": {
                         "maxLength": 64,
                         "type": "string",
+                        "nullable": true
+                    },
+                    "avatar_corner_radius": {
+                        "minimum": 0,
+                        "maximum": 50,
+                        "type": "integer",
                         "nullable": true
                     },
                     "primary_guild_id": {
@@ -10146,6 +10136,9 @@
                                 "type": "boolean"
                             },
                             "discordBadDomains": {
+                                "type": "boolean"
+                            },
+                            "steamAssetFallback": {
                                 "type": "boolean"
                             },
                             "thirdParty": {
@@ -15200,6 +15193,10 @@
                     },
                     "primary_guild": {
                         "$ref": "#/components/schemas/PrimaryGuild"
+                    },
+                    "avatar_corner_radius": {
+                        "type": "integer",
+                        "nullable": true
                     }
                 },
                 "required": [
@@ -15331,6 +15328,10 @@
                     },
                     "public_flags": {
                         "type": "integer"
+                    },
+                    "avatar_corner_radius": {
+                        "type": "integer",
+                        "nullable": true
                     }
                 },
                 "required": [
@@ -16655,6 +16656,10 @@
                             }
                         ]
                     },
+                    "avatar_corner_radius": {
+                        "type": "integer",
+                        "nullable": true
+                    },
                     "avatar_decoration": {
                         "$ref": "#/components/schemas/AvatarDecoration"
                     },
@@ -16679,9 +16684,6 @@
                                             "type": "string"
                                         },
                                         "description": {
-                                            "type": "string"
-                                        },
-                                        "pride_flag": {
                                             "type": "string"
                                         },
                                         "icon": {
@@ -32503,84 +32505,6 @@
                 ]
             }
         },
-        "/api/admin/users/{user_id}/pride-badges/": {
-            "get": {
-                "x-right-required": "VIEW_USERS",
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "responses": {
-                    "default": {
-                        "description": "No description available"
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "user_id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        },
-                        "description": "user_id"
-                    }
-                ],
-                "tags": [
-                    "api"
-                ],
-                "x-badges": [
-                    {
-                        "label": "Spacebar-only",
-                        "color": "red"
-                    }
-                ]
-            },
-            "patch": {
-                "x-right-required": "MANAGE_USERS",
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/PrideBadgesSchema"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "default": {
-                        "description": "No description available"
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "user_id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        },
-                        "description": "user_id"
-                    }
-                ],
-                "tags": [
-                    "api"
-                ],
-                "x-badges": [
-                    {
-                        "label": "Spacebar-only",
-                        "color": "red"
-                    }
-                ]
-            }
-        },
         "/api/admin/users/{user_id}/sessions/": {
             "get": {
                 "x-right-required": "VIEW_USERS",
@@ -36171,27 +36095,6 @@
                 },
                 "tags": [
                     "api"
-                ]
-            }
-        },
-        "/api/auth/pride-badges/": {
-            "get": {
-                "security": [
-                    {}
-                ],
-                "responses": {
-                    "200": {
-                        "description": "No description available"
-                    }
-                },
-                "tags": [
-                    "api"
-                ],
-                "x-badges": [
-                    {
-                        "label": "Spacebar-only",
-                        "color": "red"
-                    }
                 ]
             }
         },
@@ -52975,7 +52878,7 @@
                         "bearer": []
                     }
                 ],
-                "description": "Reorder the badges on your profile and hide some of them. Staff badges always show first, and staff and pride badges can't be hidden.",
+                "description": "Reorder the badges on your profile and hide some of them. Staff badges always show first and can't be hidden.",
                 "responses": {
                     "default": {
                         "description": "No description available"
@@ -56132,58 +56035,6 @@
                 ]
             }
         },
-        "/api/users/@me/pride-badges/": {
-            "get": {
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "No description available"
-                    }
-                },
-                "tags": [
-                    "api"
-                ]
-            },
-            "patch": {
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/PrideBadgesSchema"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "No description available"
-                    },
-                    "400": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/APIErrorResponse"
-                                }
-                            }
-                        }
-                    }
-                },
-                "tags": [
-                    "api"
-                ]
-            }
-        },
         "/api/users/@me/program-rewards/": {
             "get": {
                 "security": [
@@ -56614,6 +56465,51 @@
                 ]
             }
         },
+        "/api/users/@me/saved-messages/bookmarks/": {
+            "get": {
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No description available"
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/APIErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "before",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Only bookmarks saved before this time"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "number"
+                        },
+                        "description": "How many bookmarks to return, 1 to 100 (default 25)"
+                    }
+                ],
+                "tags": [
+                    "api"
+                ]
+            }
+        },
         "/api/users/@me/saved-messages/": {
             "get": {
                 "security": [
@@ -56626,6 +56522,16 @@
                         "description": "No description available"
                     }
                 },
+                "parameters": [
+                    {
+                        "name": "bookmark_ids",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "description": "Return reminders in full and bookmarks as message ids, which /saved-messages/bookmarks pages through"
+                    }
+                ],
                 "tags": [
                     "api"
                 ]
@@ -59108,7 +59014,7 @@
                 "security": [
                     {}
                 ],
-                "description": "A profile effect of this instance's shop by canonical SKU, so other instances can show it on profiles. Needs a signed request.",
+                "description": "A profile effect or avatar decoration of this instance's shop by canonical SKU, so other instances can show it and let this instance's users wear it there. Needs a signed request.",
                 "responses": {
                     "default": {
                         "description": "No description available"

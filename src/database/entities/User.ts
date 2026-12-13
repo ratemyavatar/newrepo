@@ -299,7 +299,7 @@ export class User extends BaseClass {
     federated_instance?: string | null;
 
     @Column({ type: "jsonb", nullable: true, select: false })
-    remote_badges?: { id: string; kind: string; description: string; pride_flag?: string; icon?: string }[] | null;
+    remote_badges?: { id: string; kind: string; description: string; icon?: string }[] | null;
 
     @AfterLoad()
     applyPremiumDefaults() {
@@ -536,13 +536,11 @@ export class User extends BaseClass {
         req,
         bot,
         global_name,
-        pride_badges,
         registration_ip,
     }: {
         registration_ip?: string | null;
         username: string;
         global_name?: string;
-        pride_badges?: string[];
         password?: string;
         email?: string;
         date_of_birth?: Date; // "2000-04-03"
@@ -612,7 +610,6 @@ export class User extends BaseClass {
             verified: Config.get().defaults.user.verified ?? true,
             created_at: new Date(),
             bot: !!bot,
-            pride_badges: [...new Set(pride_badges ?? [])],
             registration_ip: registration_ip ?? null,
         });
 

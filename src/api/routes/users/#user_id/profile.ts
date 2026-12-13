@@ -6,8 +6,6 @@ import { Badge, Member, Relationship, User } from "@spacebar/database";
 import { broadcastUserUpdate, Config, DiscordApiErrors, emitEvent, FieldErrors, handleFile, instanceName, loadStaffRoles, staffBadgeRole, UserUpdateEvent } from "@spacebar/util";
 import { PartialConnectedAccountResponse, PrivateUserProjection, PublicUserProjection, RelationshipType, UserProfileModifySchema } from "@spacebar/schemas";
 
-import { prideBadges } from "@spacebar/api/util/utility/prideBadges";
-
 import { isSubscriptionBadge } from "@spacebar/api/util/utility/profile";
 import { arrangeBadges, badgeSettings } from "@spacebar/api/util/utility/badgeSettings";
 
@@ -43,7 +41,6 @@ router.get("/", route({ responses: { 200: { body: "UserProfileResponse" } } }), 
             "connected_accounts.metadata_visibility",
             "connected_accounts.visibility",
         ])
-        .addSelect("user.pride_badges")
         .addSelect("user.account_preferences")
         .leftJoinAndSelect("user.avatar_decoration", "avatar_decoration")
         .where("user.id = :user_id", { user_id })
@@ -106,8 +103,6 @@ router.get("/", route({ responses: { 200: { body: "UserProfileResponse" } } }), 
         const staffBadge = await ensureStaffBadge();
         badges.unshift(Badge.create({ id: `staff-role-${badgeRole.id}`, description: `${instanceName()} ${badgeRole.name}`, icon: staffBadge.icon, link: staffBadge.link }));
     }
-
-    badges.push(...prideBadges(user.pride_badges));
 
     const connected_accounts: PartialConnectedAccountResponse[] = user.connected_accounts
         .filter((x) => x.visibility != 0)

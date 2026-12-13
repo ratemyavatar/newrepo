@@ -19,14 +19,6 @@ Start with `client/plugins; assets/public/admin`.
 - [ ] **MOD-012** Remove stale backdrops after route changes or errors. Admin sign-in and portal route changes are handled; other dialog families still need lifecycle coverage.
 - [ ] **MOD-013** Use native portal layers instead of arbitrary competing z-index values.
 
-## Pride flags and profile badges (P1)
-
-Start with `src/api/util/utility/prideBadges.ts; client/plugins/fosscordPride`.
-
-- [ ] **FLAG-007** Verify badges render in compact and expanded profiles.
-- [ ] **FLAG-008** Check selection search, keyboard interaction and empty results.
-- [ ] **FLAG-012** Measure profile badge rendering with a large selection.
-- [ ] **QA-016** Check that default and profile badge artwork is available without runtime upstream requests. Sample each configured and default badge on the current deployment, keep custom images, and don't broadly enable upstream fetching.
 
 ## Admin navigation and lists (P1)
 

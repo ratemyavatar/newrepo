@@ -405,7 +405,7 @@ export async function remoteMutualFriends(viewer_id: string, target_id: string) 
 }
 
 export async function mergeRemoteProfile(viewer: string, target: string, profile: Raw, query: Record<string, string | undefined>) {
-    const shadow = await User.findOne({ where: { id: target }, select: { id: true, badge_ids: true, pride_badges: true, federated_instance: true } });
+    const shadow = await User.findOne({ where: { id: target }, select: { id: true, badge_ids: true, federated_instance: true } });
     profile.badges = shadow ? await localProfileBadges(shadow) : [];
     profile.guild_badges = [];
     if (query.with_mutual_guilds === "true") {
