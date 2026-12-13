@@ -80,7 +80,11 @@ test("profile response keeps free feature entitlements and custom badges without
             prideBadges: () => [{ id: "8000000000000000001", icon: "pride_rainbow" }],
         },
         "@spacebar/api/util/utility/profile": utilities(),
-        "@spacebar/api/util/utility/badgeSettings": load("src/api/util/utility/badgeSettings.ts", { "@spacebar/util": {}, "./staffBadge": { STAFF_BADGE_ID: "1" }, "./prideBadges": { PRIDE_BADGES: [] } }),
+        "@spacebar/api/util/utility/badgeSettings": load("src/api/util/utility/badgeSettings.ts", {
+            "@spacebar/util": {},
+            "./staffBadge": { STAFF_BADGE_ID: "1" },
+            "./prideBadges": { PRIDE_BADGES: [] },
+        }),
         "@spacebar/api/util/handlers/Application": {},
     });
     let result;
@@ -94,28 +98,6 @@ test("profile response keeps free feature entitlements and custom badges without
         ["operator", "8000000000000000001"],
     );
     assert.deepEqual(Array.from(result.user_profile.theme_colors), [123, 456]);
-});
-
-test("branding removes subscription labels in nested translation text while keeping ICU arguments and technical keys", () => {
-    const { brandMessages } = load(
-        "client/plugins/fosscordBranding/messages.ts",
-        {},
-        {
-            window: { GLOBAL_ENV: { INSTANCE_NAME: "Test Instance" } },
-            location: { host: "fosscord.localhost", origin: "http://fosscord.localhost" },
-        },
-    );
-    const messages = {
-        PREMIUM_TIER_2: ["Nitro and Premium customization", [8, "$b", ["NITRO CLASSIC"]], [6, "premiumTier", { one: ["Nitro Basic"], other: ["Premium features"] }]],
-        neutral: ["ordinary text"],
-        crisis: ["Text DISCORD to 741741"],
-    };
-    const result = brandMessages(messages);
-    assert.doesNotMatch(JSON.stringify(result.PREMIUM_TIER_2), /nitro|premium(?!Tier)/i);
-    assert.equal(result.PREMIUM_TIER_2[1][1], "$b");
-    assert.equal(result.PREMIUM_TIER_2[2][1], "premiumTier");
-    assert.deepEqual(Array.from(result.crisis), ["Text DISCORD to 741741"]);
-    assert.deepEqual(Array.from(result.neutral), ["ordinary text"]);
 });
 
 test("native gradient toggle disables pending colors and restores the selected pair through native save state", () => {

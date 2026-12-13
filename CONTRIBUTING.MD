@@ -8,7 +8,6 @@ Meowcord isn't ready for general use. Don't host a public instance unless it is 
 
 - SMS support, Quests, Orbs, ads, sponsored content, upsells, download-the-app prompts or mentions of Nitro and boosting. Every account has Premium, every server is boost level 3 with 33 boosts, nothing can be bought and every Shop item is free. The Equicord plugins in `client/plugins` remove the paid parts of the client.
 - Captchas other than [Cap](https://capjs.js.org).
-- Anything that hides or turns off pride flags, or adds heterosexual or cisgender flags. `scripts/tests/pride-permanent.test.cjs` enforces this.
 - Changes to the README.
 - Discord's code. `assets/cache`, `assets/cache_compressed`, `assets/vencord` and `.vencord` hold the downloaded client and builds of it. They are in `.gitignore` and `.dockerignore`, so keep them out of commits and images.
 

@@ -17,7 +17,6 @@ import {
     prepareClientHtml,
     vencordScriptTag,
 } from "./ClientHtml";
-import { BRANDED_CLIENT_ASSETS } from "../util/util/BrandMarkup";
 import { sendMobileBundle } from "./MobileBundle";
 import { compressedStatic } from "../util/util/CompressedStatic";
 import { inviteCodeFromPath, invitePage } from "@spacebar/api/util";
@@ -34,13 +33,11 @@ import {
     instanceName,
     Config,
     DEFAULT_ICON_FILE,
-    DEFAULT_FAVICON_FILE,
     helpUrl,
     instanceIcon,
     instancePage,
     openGraphTags,
     requestOrigin,
-    instanceIconDataUri,
     sendBrandImage,
 } from "@spacebar/util";
 
@@ -126,10 +123,6 @@ const joinReasonEnv = () => {
 
 export function TestClientAssets(app: Application) {
     const noCache = { setHeaders: (res: Response) => res.set("Cache-Control", "no-cache") };
-    app.get(
-        ["/assets/favicon.ico", "/favicon.ico", "/assets/favicon.svg", "/favicon.svg"],
-        (req, res) => void sendBrandImage(res, instanceIcon() ?? { file: DEFAULT_FAVICON_FILE }, "no-cache"),
-    );
     app.get(["/manifest.webmanifest", "/manifest.json"], (req, res) => {
         res.set("Cache-Control", "no-cache");
         res.type("application/manifest+json").send(JSON.stringify(appManifest()));
@@ -140,14 +133,6 @@ export function TestClientAssets(app: Application) {
         const png = await appIconPng(size);
         if (!png) return sendBrandImage(res, instanceIcon() ?? { file: DEFAULT_ICON_FILE }, "no-cache");
         res.set("Cache-Control", "public, max-age=21600").type("png").send(png);
-    });
-    app.get("/assets/:file", async (req, res, next) => {
-        const branded = BRANDED_CLIENT_ASSETS[req.params.file as string];
-        if (!branded) return next();
-        res.set("Cache-Control", "no-cache");
-        const logo = branded.wordmark && brandImageUrls().logo;
-        if (logo) return res.redirect(302, logo);
-        res.type("image/svg+xml").send(branded.svg(instanceName(), await instanceIconDataUri()));
     });
     app.get("/e2ee-sw.js", (req, res) => {
         res.set({ "Cache-Control": "no-cache", "Service-Worker-Allowed": "/" });
