@@ -59,7 +59,7 @@ bun run generate:client
 (cd extra/pion-sfu && go build -trimpath -o pion-sfu .)
 ```
 
-`generate:client` downloads about 300 MB of Discord's client. Never commit or redistribute it. Install the runtime files:
+`generate:client` downloads about 300 MB of Discord's client, and with `scripts/marketing.js` about 60 MB of Discord's homepage into `assets/cache/marketing`. The homepage loses its navigation, downloads, console section, language picker, social links, trackers and cookie banner, says the instance's name instead of Discord, and is served at `/`. Without it, `/` shows the built-in page. Never commit or redistribute either. Install the runtime files:
 
 ```sh
 for directory in dist node_modules scripts client; do

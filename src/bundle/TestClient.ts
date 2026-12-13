@@ -40,6 +40,7 @@ import {
     openGraphTags,
     requestOrigin,
     sendBrandImage,
+    MARKETING_FOLDER,
 } from "@spacebar/util";
 
 const ASSET_FOLDER_PATH = path.join(__dirname, "..", "..", "assets");
@@ -145,6 +146,7 @@ export function TestClientAssets(app: Application) {
         ["/assets/favicon.ico", "/favicon.ico", "/assets/favicon.svg", "/favicon.svg"],
         (req, res) => void defaultFavicon().then((file) => sendBrandImage(res, instanceIcon() ?? { file }, "no-cache")),
     );
+    app.use("/marketing", express.static(path.join(MARKETING_FOLDER, "files"), { immutable: true, maxAge: "365d", index: false, fallthrough: false }));
     app.get(["/manifest.webmanifest", "/manifest.json"], (req, res) => {
         res.set("Cache-Control", "no-cache");
         res.type("application/manifest+json").send(JSON.stringify(appManifest()));

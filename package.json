@@ -36,7 +36,7 @@
     "format": "biome format --write",
     "setup": "bun run build",
     "generate:rights": "bun scripts/rights.js",
-    "generate:client": "bun scripts/client.js && bun scripts/e2ee-anchors.js && bun scripts/clan-badges.js && bun scripts/vencord.js && bun scripts/compress-client.js",
+    "generate:client": "bun scripts/client.js && bun scripts/marketing.js && bun scripts/e2ee-anchors.js && bun scripts/clan-badges.js && bun scripts/vencord.js && bun scripts/compress-client.js",
     "generate:clan-badges": "bun scripts/clan-badges.js",
     "check:client": "bun scripts/vencord.js --reporter && bun scripts/vencord-check.mjs",
     "check:e2ee-anchors": "bun scripts/e2ee-anchors.js",

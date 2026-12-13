@@ -1,13 +1,27 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Config } from "./Config";
-import { PUBLIC_ASSETS_FOLDER } from "./Constants";
+import { ASSETS_FOLDER, PUBLIC_ASSETS_FOLDER } from "./Constants";
 import { brandPage, instanceName } from "./Branding";
 import { instanceDescription, instancePage, openGraphTags } from "./OpenGraph";
 
 export const escapeHtml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+export const MARKETING_FOLDER = path.join(ASSETS_FOLDER, "cache", "marketing");
+const MARKETING_PAGE = path.join(MARKETING_FOLDER, "index.html");
+let marketing: { stamp: number; html: string } | undefined;
+
+const marketingPage = (origin?: string) => {
+    const stamp = fs.statSync(MARKETING_PAGE, { throwIfNoEntry: false })?.mtimeMs;
+    if (stamp === undefined) return null;
+    if (marketing?.stamp !== stamp) marketing = { stamp, html: fs.readFileSync(MARKETING_PAGE, "utf8") };
+    const head = `<title>${escapeHtml(instanceName())}</title>${origin ? openGraphTags(origin, instancePage()) : ""}`;
+    return brandPage(marketing.html.replace("__OPEN_GRAPH__", head));
+};
+
 export const homePage = (origin?: string) => {
+    const marketed = marketingPage(origin);
+    if (marketed) return marketed;
     const { general, register } = Config.get();
     const name = escapeHtml(instanceName());
     const closed = register.disabled || !register.allowNewRegistration;

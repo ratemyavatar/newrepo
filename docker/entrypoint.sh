@@ -10,6 +10,7 @@ client)
     else
         bun scripts/client.js
     fi
+    bun scripts/marketing.js || echo "[client] warning: could not fetch the homepage, / shows the built-in page"
     bun scripts/client-release.js --check
     bun scripts/e2ee-anchors.js
     bun scripts/clan-badges.js || echo "[client] warning: could not extract server tag badges from this client build"
