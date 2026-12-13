@@ -6,24 +6,8 @@ import { copyWithToast } from "@utils/discord";
 import definePlugin from "@utils/types";
 import { findByPropsLazy, findLazy, findStoreLazy } from "@webpack";
 import type { RenderModalProps } from "@vencord/discord-types";
-import {
-    Alerts,
-    GuildStore,
-    Menu,
-    Modal,
-    NavigationRouter,
-    openModal,
-    React,
-    RestAPI,
-    showToast,
-    Text,
-    Tooltip,
-    UserStore,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from "@webpack/common";
+import { Alerts, GuildStore, Menu, Modal, NavigationRouter, openModal, React, RestAPI, showToast, Tooltip, UserStore, useEffect, useMemo, useRef, useState } from "@webpack/common";
+import { Text } from "@components/Text";
 import type { ComponentType, UIEvent } from "react";
 
 import { FosscordAuthor } from "../fosscordCore/shared";

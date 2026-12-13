@@ -1,6 +1,7 @@
 import definePlugin from "@utils/types";
 import { findStoreLazy } from "@webpack";
-import { RestAPI, Text, useEffect, useState, useStateFromStores } from "@webpack/common";
+import { RestAPI, useEffect, useState, useStateFromStores } from "@webpack/common";
+import { Text } from "@components/Text";
 
 import { FosscordAuthor } from "../fosscordCore/shared";
 import managedStyle from "./style.css?managed";

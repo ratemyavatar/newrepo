@@ -1,5 +1,6 @@
 import definePlugin, { StartAt } from "@utils/types";
-import { Avatar, RestAPI, Slider, Text, UserStore, useState, useStateFromStores } from "@webpack/common";
+import { Avatar, RestAPI, Slider, UserStore, useState, useStateFromStores } from "@webpack/common";
+import { Text } from "@components/Text";
 
 import { FosscordAuthor } from "../fosscordCore/shared";
 import { Button, SettingsSection } from "../fosscordCore/ui";

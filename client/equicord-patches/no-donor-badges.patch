@@ -1,8 +1,8 @@
 diff --git a/src/plugins/_api/badges/index.tsx b/src/plugins/_api/badges/index.tsx
-index aa8111a..7014cad 100644
+index 8f76d25..94e1417 100644
 --- a/src/plugins/_api/badges/index.tsx
 +++ b/src/plugins/_api/badges/index.tsx
-@@ -94,11 +94,8 @@ async function loadBadges(url: string, noCache = false) {
+@@ -110,11 +110,8 @@ async function loadBadges(url: string, noCache = false) {
  }
  
  async function loadAllBadges(noCache = false) {
@@ -13,6 +13,6 @@ index aa8111a..7014cad 100644
 -    EquicordDonorBadges = equicordBadges;
 +    DonorBadges = {};
 +    EquicordDonorBadges = {};
+     DirectoryBadges = {};
  }
  
- let intervalId: any;

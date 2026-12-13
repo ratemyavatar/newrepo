@@ -1,6 +1,7 @@
 import definePlugin from "@utils/types";
 import type { JSX } from "react";
-import { GuildStore, NavigationRouter, RestAPI, Text, TextInput, useState } from "@webpack/common";
+import { GuildStore, NavigationRouter, RestAPI, TextInput, useState } from "@webpack/common";
+import { Text } from "@components/Text";
 
 import { FosscordAuthor } from "../fosscordCore/shared";
 import managedStyle from "./style.css?managed";

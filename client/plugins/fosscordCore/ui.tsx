@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
-import { Button as NativeButton, Forms, Text, TextInput } from "@webpack/common";
+import { Button as NativeButton } from "@components/Button";
+import { Heading } from "@components/Heading";
+import { Text } from "@components/Text";
+import { TextInput } from "@webpack/common";
 
 export function SettingsSection({ title, description, className, children }: { title: string; description?: string; className?: string; children: ReactNode }) {
     return (
         <section className={className} aria-label={title}>
             <div className="fosscord-ui-section-heading">
-                <Forms.FormTitle tag="h3">{title}</Forms.FormTitle>
+                <Heading tag="h3">{title}</Heading>
                 {description && (
                     <Text variant="text-sm/normal" color="text-muted">
                         {description}
@@ -46,13 +49,7 @@ export function Field({
 
 export function Button({ variant = "primary", disabled, onClick, children }: { variant?: "primary" | "secondary"; disabled?: boolean; onClick: () => void; children: ReactNode }) {
     return (
-        <NativeButton
-            type="button"
-            color={variant === "secondary" ? NativeButton.Colors.PRIMARY : NativeButton.Colors.BRAND}
-            size={NativeButton.Sizes.SMALL}
-            disabled={disabled}
-            onClick={onClick}
-        >
+        <NativeButton type="button" variant={variant === "secondary" ? "secondary" : "primary"} size="small" disabled={disabled} onClick={onClick}>
             {children}
         </NativeButton>
     );
