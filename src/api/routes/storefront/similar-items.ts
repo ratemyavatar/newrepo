@@ -1,6 +1,6 @@
 import { route } from "@spacebar/api/middlewares";
 import { Collectibles } from "@spacebar/util";
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import { Request, Response, Router } from "express";
 
 const router = Router({ mergeParams: true });
