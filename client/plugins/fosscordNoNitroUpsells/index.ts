@@ -10,8 +10,6 @@ const MAKE_IT_YOURS_ONLY_WITH_PREMIUM = "#{intl::np0X/u::raw}";
 
 const INCLUDED_WITH_PREMIUM = "#{intl::rt69oo::raw}";
 
-const WISHLIST = "#{intl::7lZ31J::raw}";
-
 export default definePlugin({
     name: "FosscordNoNitroUpsells",
     description: "All features are free. Removes subscription adverts, trial prompts, billing pages and subscription badges.",
@@ -135,42 +133,6 @@ export default definePlugin({
             replacement: {
                 match: /\i(?=&&\(0,\i\.jsx\)\(\i\.\i,\{variant:"text-xxs\/normal",color:"text-muted",children:\i\.intl\.string\(\i\.t#{intl::nKdAlO::raw}\)\}\))/,
                 replace: "!1",
-            },
-        },
-        {
-            find: '"WishlistButton"',
-            all: true,
-            replacement: {
-                match: /function \i\(\i\)\{(?=let\{skuId:\i,productName:\i,className:\i,disabled:)/,
-                replace: "$&return null;",
-            },
-        },
-        {
-            find: new RegExp(String.raw`HeartIcon,\{size:"xs",color:"currentColor"\}\),onClick:\i,ariaLabel:\i\.intl\.string\(\i\.t${WISHLIST}\)`),
-            all: true,
-            replacement: {
-                match: new RegExp(
-                    String.raw`\(0,\i\.jsx\)\(\i,\{content:\(0,\i\.jsx\)\(\i\.HeartIcon,\{size:"xs",color:"currentColor"\}\),onClick:\i,ariaLabel:\i\.intl\.string\(\i\.t${WISHLIST}\)`,
-                ),
-                replace: "null&&$&",
-            },
-        },
-        {
-            find: new RegExp(String.raw`"aria-label":\i\.intl\.string\(\i\.t${WISHLIST}\),children:\(0,\i\.jsx\)\(\i\.HeartIcon`),
-            all: true,
-            replacement: {
-                match: new RegExp(
-                    String.raw`\(0,\i\.jsx\)\(\i\.\i,\{className:\i\.\i,onClick:\i,"aria-label":\i\.intl\.string\(\i\.t${WISHLIST}\),children:\(0,\i\.jsx\)\(\i\.HeartIcon,\{size:"xs",color:"currentColor"\}\)\}\)`,
-                ),
-                replace: "null&&$&",
-            },
-        },
-        {
-            find: /section:\i\.\i\.WISHLIST,showNewContentDot:/,
-            all: true,
-            replacement: {
-                match: new RegExp(String.raw`\(\i\|\|!\i&&\i\)&&(?=\i\.push\(\{text:\i\.intl\.string\(\i\.t${WISHLIST}\),section:\i\.\i\.WISHLIST)`),
-                replace: "!1&&",
             },
         },
         {

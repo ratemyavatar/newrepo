@@ -67,6 +67,8 @@ export * from "./AnnouncementDelivery";
 export * from "./GuildScheduledEvent";
 export * from "./EmbeddedActivity";
 export * from "./SavedMessage";
+export * from "./WishlistItem";
+export * from "./WishlistSettings";
 export * from "./ScheduledMessage";
 export * from "./PushDevice";
 export * from "./MentionDismissal";

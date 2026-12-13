@@ -21,6 +21,8 @@ const defaults: Record<string, { variant: number; config?: object }> = {
     "2026-03-arborium-highlight": { variant: 1 },
     "2026-05-badge-discovery-milestone-2": { variant: 1 },
     "2026-08-badge-management": { variant: 2 },
+    "2026-11-wishlist-countdown": { variant: 2 },
+    "2026-03-wysiwyg-user-profile-editing": { variant: 1 },
 };
 
 export const ROLLOUT_BUCKETS = 10000;

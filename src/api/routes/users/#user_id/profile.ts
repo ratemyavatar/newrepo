@@ -8,6 +8,7 @@ import { PartialConnectedAccountResponse, PrivateUserProjection, PublicUserProje
 
 import { isSubscriptionBadge } from "@spacebar/api/util/utility/profile";
 import { arrangeBadges, badgeSettings } from "@spacebar/api/util/utility/badgeSettings";
+import { wishlistSettingsFor } from "@spacebar/api/util/utility/wishlist";
 
 import { profileApplication } from "@spacebar/api/util/handlers/Application";
 
@@ -128,6 +129,7 @@ router.get("/", route({ responses: { 200: { body: "UserProfileResponse" } } }), 
         ).visible,
         guild_badges: [],
         widgets: user.profile_widgets ?? [],
+        wishlist_settings: await wishlistSettingsFor(user.id),
         legacy_username: null,
         ...(user.bot ? { application: await profileApplication(user.id) } : {}),
         ...(mutual_guilds ? { mutual_guilds } : {}),
