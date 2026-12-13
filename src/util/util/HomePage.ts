@@ -32,10 +32,7 @@ export const homePage = (origin?: string) => {
           : `<p>Pick <a href="/register">Create an account</a>, choose a username and password and solve a short check that proves you're human. An email address is only needed if this instance asks for one.</p>`;
 
     const faq: [string, string][] = [
-        [
-            `What is ${name}?`,
-            `<p>${name} is a chat service with servers, channels, DMs, voice and video. It runs on <a href="https://github.com/meowcorded/meowcord">Meowcord</a>, a self-hosted server that speaks the same protocol as Discord, so the app in your browser looks and works the way you'd expect.</p>`,
-        ],
+        [`What is ${name}?`, `<p>${name} is a chat service with servers, channels, DMs, voice and video. The app in your browser looks and works the way you'd expect.</p>`],
         ["Is this Discord?", `<p>No. ${name} is its own service with its own accounts. Your Discord account doesn't work here, and nothing you post here is sent to Discord.</p>`],
         ["How do I join?", joinAnswer],
         [
@@ -52,7 +49,7 @@ export const homePage = (origin?: string) => {
         ],
         [
             `Who runs ${name}?`,
-            `<p>${name} is run independently by its own operators, not by the Meowcord project.${contact ? ` You can reach them at ${contact}.` : ""} Read the <a href="/terms">terms</a>, the <a href="/privacy">privacy policy</a> and the <a href="/guidelines">community guidelines</a> before you join.</p>`,
+            `<p>${name} is run independently by its own operators.${contact ? ` You can reach them at ${contact}.` : ""} Read the <a href="/terms">terms</a>, the <a href="/privacy">privacy policy</a> and the <a href="/guidelines">community guidelines</a> before you join.</p>`,
         ],
     ];
 

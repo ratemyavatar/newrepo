@@ -120,11 +120,7 @@ export const prepareClientHtml = (source: string) =>
             /<meta content="[^"]*" name="viewport">/,
             '<meta content="width=device-width, initial-scale=1, maximum-scale=3, interactive-widget=resizes-content" name="viewport">',
         )
-        .replace(/<link[^>]*rel="(?:shortcut )?icon"[^>]*>/g, "")
-        .replace(
-            "</body>",
-            `<footer id="meowcord-credit" hidden>this instance is running <a href="https://github.com/meowcorded/meowcord">meowcord</a>!</footer><script src="/assets/meowcord-credit.js"></script></body>`,
-        );
+        .replace(/<link[^>]*rel="(?:shortcut )?icon"[^>]*>/g, "");
 
 export const escapeTitle = (name: string) => name.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 

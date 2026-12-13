@@ -22,6 +22,25 @@ const configuredIcon = () => {
     }
 };
 
+const discordAvatars = async () => {
+    try {
+        const files = await Promise.all(
+            DEFAULT_AVATAR_COLORS.map(async (_, index) => {
+                const res = await fetch(`https://cdn.discordapp.com/embed/avatars/${index}.png`, { signal: AbortSignal.timeout(10000) });
+                if (!res.ok) throw new Error(`avatar ${index}: ${res.status}`);
+                return Buffer.from(await res.arrayBuffer());
+            }),
+        );
+        fs.mkdirSync(DEFAULT_AVATARS_FOLDER, { recursive: true });
+        files.forEach((file, index) => fs.writeFileSync(path.join(DEFAULT_AVATARS_FOLDER, `${index}.png`), file));
+        console.log(`[default-avatars] wrote ${files.length} avatars from Discord`);
+        return true;
+    } catch (error) {
+        console.warn("[default-avatars] could not download Discord's avatars, drawing them instead:", error.message);
+        return false;
+    }
+};
+
 const main = async () => {
     let sharp;
     try {
@@ -30,7 +49,9 @@ const main = async () => {
         console.warn("[default-avatars] sharp is not installed, the CDN will draw default avatars as SVG instead");
         return;
     }
-    const icon = localFile(process.env.DEFAULT_AVATAR_ICON) ?? configuredIcon() ?? path.join(ROOT, "assets", "public", "branding", "meowcord.svg");
+    const custom = localFile(process.env.DEFAULT_AVATAR_ICON) ?? configuredIcon();
+    if (!custom && (await discordAvatars())) return;
+    const icon = custom ?? path.join(ROOT, "assets", "public", "branding", "meowcord.svg");
     const { data: alpha, info } = await sharp(icon).resize(MARK, MARK, { fit: "inside" }).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
     const mark = await sharp({
         create: { width: info.width, height: info.height, channels: 3, background: "#ffffff" },

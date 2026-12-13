@@ -135,7 +135,7 @@ The native Profiles color section includes **Show profile gradient**. Turning it
 
 `66-native-dialog-scroll.js` locks document scrolling while any native modal dialog is open, including authentication and encryption dialogs. The lock remains after child dismissal and ends after the last modal closes; pre-existing inline locks remain untouched. Required dismissal and scrolling inside long encryption dialogs keep working.
 
-The homepage includes the fixed Meowcord project credit directly in its HTML. `src/bundle/TestClient.ts` includes the same credit outside the client mount and loads `assets/public/meowcord-credit.js` to show it on login and hide it after navigation into the app. This script does not touch webpack. The credit is independent of Equicord settings and instance branding, with no disabling setting.
+This fork shows no project credit on the homepage or the login page.
 
 The composer handles the expected HTTP 429 with code 20016 from slowmode without an unhandled rejection, keeps the failed message for the Resend message action and cleans up the draft as usual. Other send failures still reject.
 

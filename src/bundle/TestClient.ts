@@ -122,11 +122,28 @@ const joinReasonEnv = () => {
         : null;
 };
 
+const DISCORD_FAVICON_FILE = path.join(CACHE_PATH, "favicon.ico");
+let discordFavicon: Promise<string> | undefined;
+const defaultFavicon = () =>
+    (discordFavicon ??= fs.promises
+        .access(DISCORD_FAVICON_FILE)
+        .catch(async () => {
+            const res = await fetch("https://discord.com/assets/favicon.ico", { signal: AbortSignal.timeout(5000) });
+            if (!res.ok) throw new Error(`favicon ${res.status}`);
+            await fs.promises.mkdir(CACHE_PATH, { recursive: true });
+            await fs.promises.writeFile(DISCORD_FAVICON_FILE, Buffer.from(await res.arrayBuffer()));
+        })
+        .then(() => DISCORD_FAVICON_FILE)
+        .catch(() => {
+            discordFavicon = undefined;
+            return DEFAULT_FAVICON_FILE;
+        }));
+
 export function TestClientAssets(app: Application) {
     const noCache = { setHeaders: (res: Response) => res.set("Cache-Control", "no-cache") };
     app.get(
         ["/assets/favicon.ico", "/favicon.ico", "/assets/favicon.svg", "/favicon.svg"],
-        (req, res) => void sendBrandImage(res, instanceIcon() ?? { file: DEFAULT_FAVICON_FILE }, "no-cache"),
+        (req, res) => void defaultFavicon().then((file) => sendBrandImage(res, instanceIcon() ?? { file }, "no-cache")),
     );
     app.get(["/manifest.webmanifest", "/manifest.json"], (req, res) => {
         res.set("Cache-Control", "no-cache");
@@ -222,7 +239,7 @@ const renderAddFriend = (origin: string, name: string) => {
     const handle = `${name}@${instanceId() ?? new URL(origin).host}`;
     const preview = openGraphTags(origin, {
         title: `Add ${name} on ${instanceName()}`,
-        description: `Add ${handle} as a friend from any Meowcord instance.`,
+        description: `Add ${handle} as a friend from any instance.`,
         url: `/add/${encodeURIComponent(name)}`,
     });
     return brandPage(fs.readFileSync(path.join(ASSET_FOLDER_PATH, "public", "add-friend.html"), "utf8"))

@@ -42,7 +42,7 @@ test("the client page keeps one injection point and gets its title at render tim
     const page = finishClientHtml(prepared, "<script>$&</script>", "Purr", "<meta>");
     assert.ok(page.includes("<script>$&</script>"));
     assert.ok(page.includes("<title>Purr</title>"));
-    assert.ok(page.includes('id="meowcord-credit"'));
+    assert.ok(!page.includes("meowcord"));
 });
 
 test("the gateway refuses event posts without a matching secret", async () => {
