@@ -1,0 +1,74 @@
+import definePlugin from "@utils/types";
+import { findByPropsLazy } from "@webpack";
+import { React, RestAPI, UserStore, useEffect, useState } from "@webpack/common";
+
+import { FosscordAuthor } from "../fosscordCore/shared";
+
+type Jsx = (type: unknown, props: Record<string, unknown>) => React.ReactElement;
+type Icons = Record<string, unknown>;
+
+const ShieldIcons = findByPropsLazy("ShieldUserIcon") as Icons;
+
+const access = new Map<string, Promise<boolean>>();
+
+const isAdmin = () => {
+    const id = UserStore.getCurrentUser()?.id;
+    if (!id) return Promise.resolve(false);
+    if (!access.has(id))
+        access.set(
+            id,
+            RestAPI.get({ url: "/users/@me/admin-access" })
+                .then((res: { body?: { admin?: boolean } }) => !!res.body?.admin)
+                .catch(() => {
+                    access.delete(id);
+                    return false;
+                }),
+        );
+    return access.get(id)!;
+};
+
+const adminUrl = () => `${location.protocol}//admin.${location.host.replace(/^(?:admin|www)\./, "")}/`;
+
+function AdminItem({ jsx, item, icons, close }: { jsx: Jsx; item: unknown; icons: Icons; close: () => void }) {
+    const [admin, setAdmin] = useState(false);
+    useEffect(() => {
+        let live = true;
+        isAdmin().then((value) => live && setAdmin(value));
+        return () => {
+            live = false;
+        };
+    }, []);
+    if (!admin) return null;
+    return jsx(item, {
+        action: "OPEN_ADMIN_PANEL",
+        icon: ShieldIcons.ShieldUserIcon ?? icons.UserCircleIcon,
+        label: "Admin Panel",
+        onClick: () => {
+            close();
+            window.open(adminUrl(), "_blank", "noopener");
+        },
+    });
+}
+
+export default definePlugin({
+    name: "FosscordAdminButton",
+    description: "Adds an Admin Panel item above Switch Accounts in your account menu, for accounts that can open the admin panel.",
+    authors: [FosscordAuthor],
+    required: true,
+
+    withAdmin(jsx: Jsx, item: unknown, icons: Icons, close: () => void, original: React.ReactElement) {
+        return jsx(React.Fragment, {
+            children: [jsx(AdminItem, { key: "admin", jsx, item, icons, close }), React.cloneElement(original, { key: "switch-accounts" })],
+        });
+    },
+
+    patches: [
+        {
+            find: 'action:"PRESS_SWITCH_ACCOUNTS"',
+            replacement: {
+                match: /(\i)=(\(0,(\i)\.jsx\)\((\i),\{action:"PRESS_SWITCH_ACCOUNTS",icon:(\i)\.\i,label:[^{}]{0,80}?,onClick:\(\)=>\{(\i)\(\),[\s\S]{0,300}?children:\i\}\)\}\}\))(?=,\i=)/,
+                replace: "$1=$self.withAdmin($3.jsx,$4,$5,$6,$2)",
+            },
+        },
+    ],
+});

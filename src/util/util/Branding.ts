@@ -64,9 +64,9 @@ export const brandImageUrls = () => {
     };
 };
 
-export const instanceIconTile = () => iconTileMarkup(brandImageUrls().icon);
+export const instanceIconTile = () => iconTileMarkup(brandImageUrls().icon ?? "/favicon.ico");
 
-export const brandPage = (html: string) => brandPageMarkup(html, instanceName(), brandImageUrls().icon);
+export const brandPage = (html: string) => brandPageMarkup(html, instanceName(), brandImageUrls().icon ?? "/favicon.ico");
 
 export const sendBrandImage = (res: Response, image: BrandImage, cacheControl = "public, max-age=21600") => {
     res.set("Cache-Control", cacheControl);

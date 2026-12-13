@@ -1,6 +1,6 @@
 # Admin dashboard
 
-The dashboard is at `/admin`. Operators see every page, and [setup.md](../self-hosting/setup.md#operator-account) explains how to grant the operator right. Other staff see only the pages, fields and buttons their rights allow. [admin-api-coverage.md](../development/admin-api-coverage.md) maps which API operations the dashboard covers.
+The dashboard is at `admin.` followed by the instance's domain, and `/admin` redirects there. Accounts that can open it get an Admin Panel item above Switch Accounts in their account menu, which asks `GET /users/@me/admin-access`. Operators see every page, and [setup.md](../self-hosting/setup.md#operator-account) explains how to grant the operator right. Other staff see only the pages, fields and buttons their rights allow. [admin-api-coverage.md](../development/admin-api-coverage.md) maps which API operations the dashboard covers.
 
 ## Pages
 
