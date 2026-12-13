@@ -39,7 +39,11 @@ const read = async (source) => {
     if (!res.ok) throw new Error(`${source}: ${res.status}`);
     return res.json();
 };
-const optional = (source) => read(source).catch((e) => (console.warn(`skipping collection names: ${e.message}`), null));
+const optional = (source) =>
+    read(source).catch((e) => {
+        console.warn(`skipping collection names: ${e.message}`);
+        return null;
+    });
 
 const created = (sku) => Number((BigInt(sku) >> 22n) + EPOCH);
 const content = (file) => (/^https?:/.test(file) ? file : file.startsWith("@") ? `${CDN}assets/content/${file.slice(1)}` : `${SHOP}${file}`);
