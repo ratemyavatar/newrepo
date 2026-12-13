@@ -19,6 +19,7 @@ import { Monitoring } from "../util/monitoring/Monitoring";
 import TestClient, { TestClientAssets } from "./TestClient";
 import { installShutdownSignals } from "./Shutdown";
 import { ActivityHost } from "@spacebar/api/activities/ActivityHost";
+import { AdminHost } from "./AdminHost";
 
 const app = express();
 const server = http.createServer();
@@ -60,6 +61,7 @@ async function main() {
     await Monitoring.init();
     Monitoring.attach(app);
     app.use(ActivityHost);
+    app.use(AdminHost);
     TestClientAssets(app);
     await initDatabase();
     await Config.init();

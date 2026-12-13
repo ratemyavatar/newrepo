@@ -69,7 +69,7 @@ The first account gets no special rights. Register, turn on Developer Mode in th
 docker compose exec server bun scripts/ops/operator.mjs grant <account-id>
 ```
 
-Sign in again and open `/admin`. `revoke` removes the right, and other rights stay as they are. An operator controls the whole instance.
+Sign in again and open `admin.` followed by your domain, for example `admin.chat.example.com`. Point that name at the same server as the main domain, in DNS and in your reverse proxy and certificate. `/admin` on the main domain redirects there. `revoke` removes the right, and other rights stay as they are. An operator controls the whole instance.
 
 ## Configuration file
 
