@@ -66,7 +66,7 @@ function BadgeStoreItem({ jsx, item, icons, close }: { jsx: Jsx; item: unknown; 
 
 export default definePlugin({
     name: "FosscordAdminButton",
-    description: "Adds Buy a Custom Badge and, for accounts that can open the admin panel, Admin Panel above Switch Accounts in your account menu.",
+    description: "Adds a Custom Badge tab to the Shop, Buy a Custom Badge and, for accounts that can open the admin panel, Admin Panel above Switch Accounts in your account menu.",
     authors: [FosscordAuthor],
     required: true,
 
@@ -80,7 +80,18 @@ export default definePlugin({
         });
     },
 
+    badgeTab() {
+        return { type: "page", key: "fosscord_custom_badge", text: "Custom Badge", onClick: () => openBadgeStore() };
+    },
+
     patches: [
+        {
+            find: ".GAME_SERVERS),onClick:",
+            replacement: {
+                match: /(\{type:"page",key:\i\.\i\.ORBS,text:[^{}]+?onClick:\(\)=>\i\(\i\.\i\.ORBS\)\})\]/,
+                replace: "$1,$self.badgeTab()]",
+            },
+        },
         {
             find: 'action:"PRESS_SWITCH_ACCOUNTS"',
             replacement: {

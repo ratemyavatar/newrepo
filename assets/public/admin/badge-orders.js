@@ -15,7 +15,7 @@ async function renderBadgeOrders(view) {
         <div>
           <h1>Badge orders</h1>
           <p class="muted">
-            Custom badges people bought with SOL from Buy a Custom Badge in their account menu. Check that the payment reached the
+            Custom badges people bought with SOL from the Custom Badge tab in the Shop or Buy a Custom Badge in their account menu. Check that the payment reached the
             address, then approve the order: the badge is made and goes straight onto the buyer's profile. The buyer gets a message
             from the official account either way. The price, address and who gets order messages are under Site settings &gt; badgeStore.
           </p>

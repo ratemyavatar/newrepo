@@ -20,7 +20,7 @@ Game Time, Game Variety and Streaming only count while **Activity-based personal
 
 ## Custom badges paid in SOL
 
-Anyone can buy their own badge from **Buy a Custom Badge** in the account menu, above Switch Accounts. The window shows the Solana address and the amount with copy buttons. The buyer picks the badge text (up to 64 characters) and an image (PNG, JPG, GIF or WebP, up to 1 MB), pastes the transaction signature if they have it, and presses **I've Sent It**. Nothing is checked on the blockchain: the order waits for a person to confirm the payment.
+Anyone can buy their own badge from the **Custom Badge** tab in the Shop, next to Orbs Shop, or from **Buy a Custom Badge** in the account menu, above Switch Accounts. The window shows the Solana address and the amount with copy buttons. The buyer picks the badge text (up to 64 characters) and an image (PNG, JPG, GIF or WebP, up to 1 MB), pastes the transaction signature if they have it, and presses **I've Sent It**. Nothing is checked on the blockchain: the order waits for a person to confirm the payment.
 
 When an order comes in, the official account sends the reviewer a DM with the buyer, the badge text and image, the amount, a Solscan link to the transaction (or to the address when no signature was given) and a link to the admin panel. The reviewer checks the payment and opens **Badge orders** in the admin panel, which needs `OPERATOR`. **Payment received, approve** makes the badge and puts it on the buyer's profile right away. **Reject** doesn't. Either way the buyer gets a DM from the official account, with the reviewer's note if they wrote one. The same window lists the buyer's orders and where each one stands. A buyer can have at most 3 orders waiting at once.
 
