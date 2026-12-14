@@ -332,6 +332,8 @@ router.post(
             throw DiscordApiErrors.POLL_INVALID_CHANNEL_TYPE;
         }
 
+        if (channel.type === ChannelType.DM && channel.recipients?.some((recipient) => recipient.user_id !== req.user_id && recipient.user?.system === true))
+            throw DiscordApiErrors.CANNOT_MESSAGE_USER;
         const dmViaGuilds = await assertCanSendDirectMessage(channel, req.user_id);
         if (channel.guild_id) await assertGuildVerification(channel.guild_id, req.user_id, req.permission!.cache);
 
