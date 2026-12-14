@@ -3,6 +3,7 @@ import { IsNull, Not } from "typeorm";
 import { Quest, QuestTaskProgress, QuestUserStatus } from "@spacebar/database";
 import { emitEvent, Snowflake } from "@spacebar/util";
 import { grantCollectible } from "./collectiblePurchases";
+import { achievementOrbs } from "./orbAchievements";
 
 export const QUEST_TASK_TYPES = ["WATCH_VIDEO", "PLAY_ACTIVITY"] as const;
 export type QuestTaskType = (typeof QUEST_TASK_TYPES)[number];
@@ -271,7 +272,7 @@ export async function dismissQuestContent(user_id: string, quest_id: string, con
 
 export async function orbBalance(user_id: string) {
     const statuses = await QuestUserStatus.find({ where: { user_id, orb_quantity_claimed: Not(IsNull()) }, select: { orb_quantity_claimed: true } });
-    return statuses.reduce((sum, status) => sum + (status.orb_quantity_claimed ?? 0), 0);
+    return statuses.reduce((sum, status) => sum + (status.orb_quantity_claimed ?? 0), 0) + (await achievementOrbs(user_id));
 }
 
 export async function questDecision(user_id: string) {

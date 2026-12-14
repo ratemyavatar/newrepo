@@ -42,6 +42,8 @@ export interface AccountPreferences {
     email_settings_initialized?: boolean;
     notification_flags?: number;
     badge_settings?: { display_order?: string[]; hidden_badges?: string[] };
+    orb_achievements?: Record<string, { claimed_at: string; amount: number }>;
+    checkpoint_character?: Record<string, string | number | boolean | null> | null;
     harvest?: HarvestRecord;
 }
 
