@@ -7,7 +7,7 @@ export class ExternalRequestConfiguration {
     discordStickerPacks: boolean = true;
     discordBadDomains: boolean = true;
     steamAssetFallback: boolean = true;
-    thirdParty: boolean = false;
+    thirdParty: boolean = true;
 }
 
 export function isDiscordDecorationAsset(pathname: string): boolean {

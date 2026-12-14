@@ -8,7 +8,8 @@ import { sleep, arrayDistinctBy, arrayGroupBy, normalizeUrl } from "@spacebar/ex
 import {
     Config,
     emitEvent,
-    corsProxyUrl,
+    externalProxyUrl,
+    remoteFetchUrl,
     guessMediaType,
     isEmbedPlayerUrl,
     isLocalMediaUrl,
@@ -40,7 +41,7 @@ const fetchEmbedUrl = (url: string | URL, options: RequestInit = {}) => {
     const target = new URL(url);
     const local = isTrustedCdnAsset(target, Config.get().cdn.endpointPublic ?? undefined);
     if (!local && isLocalMediaUrl(target.href)) throw new Error("Unsupported instance embed URL");
-    return fetchPublicUrl(local ? target.href : corsProxyUrl(target), options, 0, {
+    return fetchPublicUrl(local ? target.href : remoteFetchUrl(target), options, 0, {
         maxBytes,
         timeoutMs: 15000,
         trustedCdnOrigin: Config.get().cdn.endpointPublic ?? undefined,
@@ -65,7 +66,7 @@ const makeEmbedImage = (url: string | undefined, width: number | undefined, heig
 
 export const getProxyUrl = (url: URL, _width: number, _height: number): string => {
     if (isLocalMediaUrl(url.href)) return url.href;
-    return corsProxyUrl(url);
+    return externalProxyUrl(new URL(remoteFetchUrl(url)));
 };
 
 const getMeta = ($: cheerio.CheerioAPI, name: string): string | undefined => {

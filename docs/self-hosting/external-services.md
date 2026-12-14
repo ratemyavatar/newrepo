@@ -26,7 +26,6 @@ The External requests card on the Site settings page of the admin dashboard edit
 | Steam's CDN, `shared.fastly.steamstatic.com` | Art of the Steam avatar frames, through `PUBLIC_FETCH_PROXY`. Browsers never contact it. | `steamAssetFallback` on and someone views a frame that isn't cached. |
 | Klipy | GIF search, the default provider. | GIF search on and a key from [Klipy's partner panel](https://partner.klipy.com) entered. |
 | Tenor | The other GIF provider, with a public key. Google retired its API on June 30, 2026, so it can stop answering. | GIF search on. |
-| `cors.estrogen.delivery` | Fetching link preview pages and serving embed media to clients. It sees every destination URL. | `thirdParty` on. |
 | FixTweet, `api.fxtwitter.com` | X and Twitter post previews. | `thirdParty` on and no `external.twitter` token. |
 | Linked websites | Link previews, YouTube, Vimeo and Dailymotion players, and domain verification. | `thirdParty` on. |
 | AbuseIPDB, IPData, Stop Forum Spam | IP and signup reputation. | `thirdParty` on and a key configured. |

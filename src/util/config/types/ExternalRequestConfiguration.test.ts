@@ -2,15 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ExternalRequestConfiguration, allowsCdnUpstream } from "./ExternalRequestConfiguration";
 
-test("defaults proxy Discord assets and keep unrelated third parties opt-in", () => {
+test("defaults proxy Discord assets and fetch link previews like Discord", () => {
     const policy = new ExternalRequestConfiguration();
-    assert.equal(policy.thirdParty, false);
-    assert.ok(
-        Object.entries(policy)
-            .filter(([key]) => key !== "thirdParty")
-            .every(([, enabled]) => enabled),
-    );
-    assert.equal(allowsCdnUpstream(policy, "https://example.com/image.png"), false);
+    assert.ok(Object.values(policy).every((enabled) => enabled));
+    assert.equal(allowsCdnUpstream(policy, "https://example.com/image.png"), true);
     for (const path of [
         "avatar-decoration-presets/a_0123456789.png",
         "assets/collectibles/nameplates/video.webm",

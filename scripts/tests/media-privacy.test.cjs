@@ -29,7 +29,7 @@ vm.runInNewContext(
                   : require(name),
     },
 );
-const { proxyEmbedMedia, proxyComponentsMedia, corsProxyUrl } = moduleFixture.exports;
+const { proxyEmbedMedia, proxyComponentsMedia, remoteFetchUrl } = moduleFixture.exports;
 
 test("external embed media has no direct origin fallback and ignores supplied foreign proxies", () => {
     const input = {
@@ -41,7 +41,7 @@ test("external embed media has no direct origin fallback and ignores supplied fo
     const output = proxyEmbedMedia(input);
     assert.equal(output.url, input.url);
     for (const media of [output.image]) {
-        assert.match(media.url, /^https:\/\/cors\.estrogen\.delivery\/\?url=/);
+        assert.match(media.url, /^https:\/\/instance\.test\/external\/[\w-]+\/https\//);
         assert.equal(media.url, media.proxy_url);
     }
     assert.equal(output.author.icon_url, output.author.proxy_icon_url);
@@ -71,7 +71,7 @@ test("nested component galleries and thumbnails are proxied while private local 
         },
     ];
     const output = proxyComponentsMedia(input)[0].components;
-    assert.match(output[0].accessory.media.url, /^https:\/\/cors\.estrogen\.delivery\/\?url=/);
+    assert.match(output[0].accessory.media.url, /^https:\/\/instance\.test\/external\/[\w-]+\/https\//);
     assert.equal(output[1].items[0].media.url, output[1].items[0].media.proxy_url);
     assert.equal(output[2].file.url, input[0].components[2].file.url);
     assert.equal(input[0].components[0].accessory.media.url, "https://source.test/a.png");
@@ -82,21 +82,15 @@ test("origin matching rejects CDN lookalikes and unsafe media schemes", () => {
         image: { url: "https://instance.test.evil.test/a.png" },
         thumbnail: { url: "javascript:alert(1)" },
     });
-    assert.match(output.image.url, /^https:\/\/cors\.estrogen\.delivery\/\?url=/);
+    assert.match(output.image.url, /^https:\/\/instance\.test\/external\/[\w-]+\/https\//);
     assert.equal(output.thumbnail.url, undefined);
     assert.equal(proxyEmbedMedia({ image: { url: "https://instance.test/attachments/1/a.png" } }).image.url, "https://instance.test/attachments/1/a.png");
 });
 
-test("proxy URL encoding preserves queries, strips fragments and does not double proxy", () => {
+test("proxy URLs keep queries, strip fragments and refuse credentials", () => {
     const source = new URL("https://media.test/a.png?token=abc&size=2#fragment");
-    const result = corsProxyUrl(source);
-    assert.equal(new URL(result).searchParams.get("url"), "https://media.test/a.png?token=abc&size=2");
-    assert.equal(corsProxyUrl(new URL(result)), result);
-    assert.throws(() => corsProxyUrl(new URL("https://user:secret@media.test/a.png")));
-    assert.equal(
-        proxyEmbedMedia({
-            image: { url: source.href, proxy_url: "https://instance.test/external/legacy" },
-        }).image.url,
-        result,
-    );
+    assert.equal(remoteFetchUrl(source), "https://media.test/a.png?token=abc&size=2");
+    assert.throws(() => remoteFetchUrl(new URL("https://user:secret@media.test/a.png")));
+    const proxied = proxyEmbedMedia({ image: { url: source.href, proxy_url: "https://tracker.test/legacy" } }).image.url;
+    assert.match(proxied, /^https:\/\/instance\.test\/external\/[\w-]+\/%3Ftoken%3Dabc%26size%3D2\/https\/media\.test\/a\.png$/);
 });

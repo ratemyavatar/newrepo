@@ -51,13 +51,12 @@ export const guessMediaType = (url?: string) => {
     return extension ? mediaTypes[extension] : undefined;
 };
 
-export const corsProxyUrl = (url: URL) => {
+export const remoteFetchUrl = (url: URL) => {
     if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Unsupported media protocol");
     if (url.username || url.password) throw new Error("Media URL credentials are not allowed");
-    if (url.origin === "https://cors.estrogen.delivery") return url.href;
     const target = new URL(url);
     target.hash = "";
-    return `https://cors.estrogen.delivery/?url=${encodeURIComponent(target.href)}`;
+    return target.href;
 };
 
 export const isLocalMediaUrl = (url: string) => {
@@ -79,7 +78,8 @@ const proxied = (url?: string, current?: string) => {
     const parsed = new URL(url);
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
     if (parsed.username || parsed.password) return undefined;
-    return corsProxyUrl(parsed);
+    parsed.hash = "";
+    return externalProxyUrl(parsed);
 };
 
 export function proxyComponentsMedia(components: BaseMessageComponents[]): BaseMessageComponents[] {

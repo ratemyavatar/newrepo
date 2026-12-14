@@ -1,4 +1,4 @@
-import { Config, corsProxyUrl, extractVideoFrame, fetchPublicUrl, reserveVideoFrame, verifyExternalPath } from "@spacebar/util";
+import { Config, remoteFetchUrl, extractVideoFrame, fetchPublicUrl, reserveVideoFrame, verifyExternalPath } from "@spacebar/util";
 import { Request, Response } from "express";
 
 const MAX_SIZE = 50 * 1024 * 1024;
@@ -52,7 +52,7 @@ async function serveExternalProxy(req: Request, res: Response) {
 
     let target: string;
     try {
-        target = corsProxyUrl(new URL(`${protocol}://${location.join("/")}${search}`));
+        target = remoteFetchUrl(new URL(`${protocol}://${location.join("/")}${search}`));
     } catch {
         return res.status(400).send("Invalid media URL");
     }
