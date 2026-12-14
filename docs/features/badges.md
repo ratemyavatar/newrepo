@@ -18,6 +18,21 @@ Staff badges and the badges staff give out from the admin panel are listed with 
 
 Game Time, Game Variety and Streaming only count while **Activity-based personalization** is on in Data & Privacy. It is on unless the person turns it off, as on Discord. A single play or stream session counts for at most 12 hours. The totals are kept in the `user_badge_stats` table.
 
+## Custom badges paid in SOL
+
+Anyone can buy their own badge from **Buy a Custom Badge** in the account menu, above Switch Accounts. The window shows the Solana address and the amount with copy buttons. The buyer picks the badge text (up to 64 characters) and an image (PNG, JPG, GIF or WebP, up to 1 MB), pastes the transaction signature if they have it, and presses **I've Sent It**. Nothing is checked on the blockchain: the order waits for a person to confirm the payment.
+
+When an order comes in, the official account sends the reviewer a DM with the buyer, the badge text and image, the amount, a Solscan link to the transaction (or to the address when no signature was given) and a link to the admin panel. The reviewer checks the payment and opens **Badge orders** in the admin panel, which needs `OPERATOR`. **Payment received, approve** makes the badge and puts it on the buyer's profile right away. **Reject** doesn't. Either way the buyer gets a DM from the official account, with the reviewer's note if they wrote one. The same window lists the buyer's orders and where each one stands. A buyer can have at most 3 orders waiting at once.
+
+| Setting                         | Default                                        | What it does                                                         |
+| ------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------- |
+| `badgeStore.enabled`            | true                                           | Turns ordering on or off. Orders already made can still be reviewed. |
+| `badgeStore.solAddress`         | `7WcsYahvsTVy7oQ4aYuuN8gxsgsbRhGpMoPT9o2FtYfq` | The address buyers pay.                                              |
+| `badgeStore.priceSol`           | `0.1`                                          | The price in SOL, shown as is. Each order keeps the price it was made at. |
+| `badgeStore.reviewerUsername`   | `t`                                            | Who gets the order DMs. Nobody gets one when no account has this username. |
+
+Orders are kept in the `badge_orders` table. An approved badge is an ordinary profile badge, so staff can edit or remove it under Profile badges like any other.
+
 ## Rarity
 
 Every badge and tier has one of Discord's rarity labels: Common, Rare, Epic or Mythic. The client shows the label next to Rare and above. Ten-tier badges are Common for tiers 1 to 3, Rare for 4 to 6, Epic for 7 to 9 and Mythic for tier 10. Nitro goes Common, Common, Rare, Rare, Epic, Epic, Mythic, Mythic. Server Booster is Common for levels 1 to 3, Rare for 4 to 6, Epic for 7 and 8 and Mythic for 9. Staff is Mythic. Discord does not publish its own rarity for each tier, so these follow how rare each tier is to reach.

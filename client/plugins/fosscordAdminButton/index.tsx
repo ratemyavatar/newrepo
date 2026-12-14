@@ -3,11 +3,13 @@ import { findByPropsLazy } from "@webpack";
 import { React, RestAPI, UserStore, useEffect, useState } from "@webpack/common";
 
 import { FosscordAuthor } from "../fosscordCore/shared";
+import { openBadgeStore } from "./badgeStore";
 
 type Jsx = (type: unknown, props: Record<string, unknown>) => React.ReactElement;
 type Icons = Record<string, unknown>;
 
 const ShieldIcons = findByPropsLazy("ShieldUserIcon") as Icons;
+const StarIcons = findByPropsLazy("StarIcon") as Icons;
 
 const access = new Map<string, Promise<boolean>>();
 
@@ -50,15 +52,31 @@ function AdminItem({ jsx, item, icons, close }: { jsx: Jsx; item: unknown; icons
     });
 }
 
+function BadgeStoreItem({ jsx, item, icons, close }: { jsx: Jsx; item: unknown; icons: Icons; close: () => void }) {
+    return jsx(item, {
+        action: "OPEN_BADGE_STORE",
+        icon: StarIcons.StarIcon ?? icons.UserCircleIcon,
+        label: "Buy a Custom Badge",
+        onClick: () => {
+            close();
+            openBadgeStore();
+        },
+    });
+}
+
 export default definePlugin({
     name: "FosscordAdminButton",
-    description: "Adds an Admin Panel item above Switch Accounts in your account menu, for accounts that can open the admin panel.",
+    description: "Adds Buy a Custom Badge and, for accounts that can open the admin panel, Admin Panel above Switch Accounts in your account menu.",
     authors: [FosscordAuthor],
     required: true,
 
     withAdmin(jsx: Jsx, item: unknown, icons: Icons, close: () => void, original: React.ReactElement) {
         return jsx(React.Fragment, {
-            children: [jsx(AdminItem, { key: "admin", jsx, item, icons, close }), React.cloneElement(original, { key: "switch-accounts" })],
+            children: [
+                jsx(BadgeStoreItem, { key: "badge-store", jsx, item, icons, close }),
+                jsx(AdminItem, { key: "admin", jsx, item, icons, close }),
+                React.cloneElement(original, { key: "switch-accounts" }),
+            ],
         });
     },
 

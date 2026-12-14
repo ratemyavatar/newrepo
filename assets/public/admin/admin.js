@@ -607,6 +607,7 @@ async function boot() {
   filterNavigation();
   syncNavCounts();
   if (typeof refreshDiscoveryCount === "function") refreshDiscoveryCount();
+  if (typeof refreshBadgeOrderCount === "function") refreshBadgeOrderCount();
   route();
 }
 

@@ -84,6 +84,8 @@ The Reports page lists reports newest first, filtered by status or reported user
 
 ## Servers
 
+Custom badge orders, paid in SOL, are reviewed on the Badge orders page, which needs `OPERATOR`. See [badges.md](badges.md#custom-badges-paid-in-sol).
+
 Server owners apply to Discovery from Server Settings > Access by picking Discoverable and filling in the listing. The server stays out of Discovery until staff with `MANAGE_GUILDS` approve it on the Discovery applications page, which shows the listing as it will look, its category, tags and language, and the server's details. Approving or denying sends the owner a message from the official account, with an optional note, and the owner can apply again after a denial. Removing an approved listing works the same way. Owners who already had the server listed before reviews existed, and staff who list their own servers, skip the review.
 
 The server drawer edits a server's settings, levels, premium tier and feature flags, and its channels and roles within the instance limits.
