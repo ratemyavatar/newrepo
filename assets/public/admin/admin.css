@@ -1,27 +1,27 @@
 :root {
-  color-scheme: light;
-  --bg: #f8f9f9;
-  --panel: #ffffff;
-  --panel-2: #f3f4f5;
-  --border: #d8dcde;
-  --border-soft: #e9ebed;
-  --text: #2f3941;
-  --muted: #68737d;
+  color-scheme: dark;
+  --bg: #1e1f22;
+  --panel: #2b2d31;
+  --panel-2: #232428;
+  --border: #3f4147;
+  --border-soft: #35373c;
+  --text: #dbdee1;
+  --muted: #949ba4;
   --accent: #5865f2;
   --accent-hover: #4752c4;
   --accent-text: #ffffff;
-  --danger: #cc3340;
-  --warn: #ad5918;
-  --ok: #038153;
-  --info: #1f73b7;
-  --rail: #03363d;
-  --rail-hover: #0b4c54;
-  --requester: #edf7ff;
-  --requester-border: #c5dff4;
-  --note: #fff7ed;
-  --note-border: #ffb057;
+  --danger: #f23f43;
+  --warn: #f0b232;
+  --ok: #23a55a;
+  --info: #6ea8ff;
+  --rail: #111214;
+  --rail-hover: #2b2d31;
+  --requester: #1f2f45;
+  --requester-border: #2f4f78;
+  --note: #3d2e1a;
+  --note-border: #a8661a;
   --radius: 4px;
-  --shadow: 0 20px 28px rgba(4, 68, 77, 0.15);
+  --shadow: 0 20px 28px rgba(0, 0, 0, 0.45);
   --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   font-family: var(--font);
   font-size: 14px;
@@ -46,7 +46,7 @@ body {
 }
 
 a {
-  color: #1f73b7;
+  color: #6ea8ff;
   text-decoration: none;
 }
 
@@ -162,7 +162,7 @@ code {
   width: 52px;
   padding: 6px 0;
   border-radius: 4px;
-  color: #c2c8cc;
+  color: #949ba4;
   font-size: 10px;
   line-height: 12px;
 }
@@ -359,13 +359,13 @@ nav a {
 }
 
 nav a:hover {
-  background: #e9ebed;
+  background: #3a3c42;
   text-decoration: none;
 }
 
 nav a.active {
-  background: #e8eaff;
-  color: #2f3792;
+  background: #33386b;
+  color: #c9cdfb;
   font-weight: 600;
 }
 
@@ -519,7 +519,7 @@ textarea {
 input:hover,
 select:hover,
 textarea:hover {
-  border-color: #b8bfc4;
+  border-color: #5a5d65;
 }
 
 input:focus,
@@ -600,7 +600,7 @@ textarea:focus {
 }
 
 .btn:hover {
-  background: #f0f1fe;
+  background: #2f3466;
   text-decoration: none;
 }
 
@@ -627,7 +627,7 @@ textarea:focus {
 }
 
 .btn.danger:hover {
-  background: #fff0f1;
+  background: #3d2326;
 }
 
 .btn.ghost {
@@ -690,7 +690,7 @@ tbody tr[tabindex] {
 }
 
 tbody tr[tabindex]:hover td {
-  background: #f5f6ff;
+  background: #32343a;
 }
 
 tbody tr[tabindex]:focus-visible {
@@ -768,36 +768,36 @@ tbody tr[tabindex]:focus-visible {
   padding: 0 8px;
   min-height: 20px;
   border-radius: 4px;
-  background: #e9ebed;
-  color: #49545c;
+  background: #3a3c42;
+  color: #c4c9ce;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .badge.ok {
-  background: #edf8f4;
+  background: #1f3a2e;
   color: var(--ok);
 }
 
 .badge.warn {
-  background: #fff7ed;
+  background: #3d2e1a;
   color: var(--warn);
 }
 
 .badge.danger {
-  background: #fff0f1;
+  background: #3d2326;
   color: var(--danger);
 }
 
 .badge.info {
-  background: #edf7ff;
+  background: #1f2f45;
   color: var(--info);
 }
 
 .badge.accent {
-  background: #e8eaff;
-  color: #3a43b0;
+  background: #33386b;
+  color: #c9cdfb;
 }
 
 .dot {
@@ -838,7 +838,7 @@ tbody tr[tabindex]:focus-visible {
   gap: 4px;
   padding: 1px 8px;
   border-radius: 4px;
-  background: #e9ebed;
+  background: #3a3c42;
   font-size: 12px;
 }
 
@@ -866,8 +866,8 @@ tbody tr[tabindex]:focus-visible {
 }
 
 .danger-zone {
-  border-color: #f5b5ba;
-  background: #fffafa;
+  border-color: #6b2c32;
+  background: #2e2224;
 }
 
 .danger-zone h3 {
@@ -970,7 +970,7 @@ tbody tr[tabindex]:focus-visible {
 
 .ws-left {
   padding: 16px;
-  background: #f8f9f9;
+  background: #1e1f22;
   border-right: 1px solid var(--border);
 }
 
@@ -999,8 +999,8 @@ tbody tr[tabindex]:focus-visible {
 }
 
 .ws-left .card.danger-zone {
-  background: #fffafa;
-  border: 1px solid #f5b5ba;
+  background: #2e2224;
+  border: 1px solid #6b2c32;
   border-radius: var(--radius);
   padding: 12px;
 }
@@ -1017,7 +1017,7 @@ tbody tr[tabindex]:focus-visible {
 }
 
 .ws-right > .card.danger-zone {
-  background: #fffafa;
+  background: #2e2224;
 }
 
 .zenbar-head {
@@ -1131,15 +1131,15 @@ tbody tr[tabindex]:focus-visible {
   gap: 2px;
   padding: 1px 8px;
   border-radius: 4px;
-  background: #e9ebed;
-  color: #49545c;
+  background: #3a3c42;
+  color: #c4c9ce;
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
 }
 
 .zen-chip.smite {
-  background: #fff0f1;
+  background: #3d2326;
   border: 1px dashed var(--danger);
   color: var(--danger);
   padding-right: 4px;
@@ -1255,7 +1255,7 @@ tbody tr[tabindex]:focus-visible {
 
 .composer {
   border-color: var(--border) !important;
-  box-shadow: 0 1px 3px rgba(4, 68, 77, 0.08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 /* overlays */
@@ -1277,7 +1277,7 @@ tbody tr[tabindex]:focus-visible {
   max-width: 420px;
   padding: 12px 14px;
   border-radius: var(--radius);
-  background: #2f3941;
+  background: #111214;
   color: #fff;
   box-shadow: var(--shadow);
   font-size: 13px;
@@ -1312,7 +1312,7 @@ tbody tr[tabindex]:focus-visible {
 }
 
 .confirm-dialog::backdrop {
-  background: rgba(4, 68, 77, 0.35);
+  background: rgba(0, 0, 0, 0.6);
 }
 
 .confirm-dialog form {
@@ -1764,11 +1764,7 @@ td {
   outline-offset: -1px;
 }
 
-@media all {
-  .report-attachments img {
-    outline-color: rgba(0, 0, 0, 0.08);
-  }
-}
+
 
 /* server tag badges only staff can give a server */
 .badge-option.staff-only {
@@ -2670,22 +2666,7 @@ form.card {
   --tooltip-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 2px 4px rgb(0 0 0 / 0.25), 0 8px 24px rgb(0 0 0 / 0.3);
 }
 
-@media all {
-  :root {
-    --chart-1: #2a78d6;
-    --chart-2: #eb6834;
-    --chart-3: #1baf7a;
-    --chart-4: #eda100;
-    --chart-5: #e87ba4;
-    --chart-other: #9a9ba3;
-    --chart-grid: #ebecef;
-    --chart-baseline: #c9cad0;
-    --chart-highlight: rgb(20 22 30 / 0.07);
-    --delta-good: #1a7f45;
-    --delta-bad: #c42b2f;
-    --tooltip-shadow: 0 0 0 1px rgb(20 22 30 / 0.08), 0 2px 4px rgb(20 22 30 / 0.06), 0 8px 24px rgb(20 22 30 / 0.1);
-  }
-}
+
 
 .stats-trend {
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -3245,16 +3226,16 @@ nav a {
 
 .drawer-body img,
 .avatar {
-  outline: 1px solid rgba(0, 0, 0, 0.06);
+  outline: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .jump-results {
   background: var(--panel);
-  box-shadow: 0 8px 20px rgba(4, 68, 77, 0.12);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
 .jump-option[aria-selected="true"] {
-  background: #e8eaff;
+  background: #33386b;
 }
 
 .visually-hidden {
@@ -3345,7 +3326,7 @@ span.avatar.large {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #c2c8cc;
+  background: #949ba4;
 }
 
 .report-context-item.same-author {
@@ -3354,7 +3335,7 @@ span.avatar.large {
 }
 
 .report-context-item.same-author::before {
-  background: #87929d;
+  background: #5c6068;
 }
 
 .report-context-item.reported {
@@ -3431,5 +3412,38 @@ span.avatar.large {
 
   .ws-right {
     padding: 0 0 16px;
+  }
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  top: -50vmax;
+  left: -50vmax;
+  width: calc(100vw + 100vmax);
+  height: calc(100vh + 100vmax);
+  z-index: 2147483000;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='120'%3E%3Cg fill='%23ffffff' font-family='Arial,sans-serif' font-size='17' font-weight='700'%3E%3Ctext x='10' y='40'%3EDO NOT SCREENSHOT discord.gg/gacord%3C/text%3E%3Ctext x='230' y='100'%3EDO NOT SCREENSHOT discord.gg/gacord%3C/text%3E%3Ctext x='-210' y='100'%3EDO NOT SCREENSHOT discord.gg/gacord%3C/text%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  transform: rotate(-24deg);
+  opacity: 0.06;
+}
+
+.login {
+  background-color: var(--rail);
+}
+
+.rail-item.active::before {
+  background: var(--accent);
+}
+
+.danger-zone {
+  border-color: #6b2c32;
+}
+
+@media print {
+  body::after {
+    opacity: 0.2;
   }
 }
