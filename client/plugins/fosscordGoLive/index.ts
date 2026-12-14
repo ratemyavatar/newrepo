@@ -38,6 +38,19 @@ export default definePlugin({
 
     patches: [
         {
+            find: "Unknown resolution:",
+            replacement: [
+                {
+                    match: /throw Error\(`Unknown resolution: \$\{(\i)\}`\)/,
+                    replace: "return $1;",
+                },
+                {
+                    match: /throw Error\(`Unknown frame rate: \$\{(\i)\}`\)/,
+                    replace: "return $1;",
+                },
+            ],
+        },
+        {
             find: "setDesktopInput=",
             replacement: {
                 match: /(let (\i)=\i\.stream\.getVideoTracks\(\)\[0\]\.getConstraints\(\),(\i)=\{width:.+?)(this\.videoQualityManager\.setGoliveQuality\(\{encode:\3,capture:\3,bitrateMax:\i\}\))/,

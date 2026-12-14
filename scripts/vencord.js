@@ -111,8 +111,11 @@ const copyPlugins = () => {
 const listFiles = (dir) =>
     fs.existsSync(dir) && fs.statSync(dir).isDirectory() ? fs.readdirSync(dir).flatMap((name) => listFiles(path.join(dir, name))) : /\.[jt]sx?$/.test(dir) ? [dir] : [];
 
+const SUPPORT_PLUGINS = ["plugins/_core/supportHelper.tsx", "plugins/_core/vesktopPatches.vesktop.tsx", "equicordplugins/equicordHelper"];
+
 const stripStock = () => {
     const src = path.join(SOURCE, "src");
+    for (const file of SUPPORT_PLUGINS) fs.rmSync(path.join(src, file), { recursive: true, force: true });
     const entry = (dir, name) => path.join(src, dir, name);
     const resolve = (dir, name) => [entry(dir, name), `${entry(dir, name)}.ts`, `${entry(dir, name)}.tsx`].find((x) => fs.existsSync(x));
     const keep = new Set();
@@ -149,6 +152,35 @@ const stripStock = () => {
             if (name.startsWith("_") || name.endsWith(".d.ts") || keep.has(full)) continue;
             fs.rmSync(full, { recursive: true, force: true });
         }
+    const tabs = path.join(src, "components", "settings", "tabs", "index.ts");
+    const tabSource = fs.readFileSync(tabs, "utf8");
+    const hiddenTabs = ["ChangelogTab", "PatchHelperTab", "PluginsTab", "BackupAndRestoreTab", "CloudTab", "ThemesTab", "UpdaterTab", "VencordTab"];
+    for (const tab of hiddenTabs) if (!new RegExp(`as ${tab} }`).test(tabSource)) throw new Error(`could not find the ${tab} settings tab`);
+    fs.writeFileSync(
+        tabs,
+        `${tabSource
+            .split("\n")
+            .filter((line) => !hiddenTabs.some((tab) => line.includes(`as ${tab} }`)))
+            .join("\n")}\nconst HiddenTab = () => null;\nexport { ${hiddenTabs.map((tab) => `HiddenTab as ${tab}`).join(", ")} };\n`,
+    );
+    fs.writeFileSync(
+        path.join(src, "api", "SettingsSync", "cloudSync.ts"),
+        [
+            'export const getCloudSyncDirection = () => "manual";',
+            "export const setCloudSyncDirection = (_direction: string) => {};",
+            "export const areLocalSettingsDirty = () => false;",
+            "export const markLocalSettingsDirty = () => {};",
+            "export const markLocalSettingsClean = () => {};",
+            'export const shouldCloudSync = (_direction: "push" | "pull") => false;',
+            "export async function putCloudSettings(_manual?: boolean) {}",
+            "export async function getCloudSettings(_shouldNotify?: boolean, _force?: boolean) {",
+            "    return false;",
+            "}",
+            "export async function deleteCloudSettings() {}",
+            "export async function eraseAllCloudData() {}",
+            "",
+        ].join("\n"),
+    );
     const settings = path.join(SOURCE, "src", "plugins", "_core", "settings.tsx");
     const source = fs.readFileSync(settings, "utf8");
     const guard = "if (!Array.isArray(layout)) return layout;";
@@ -197,7 +229,23 @@ const writeOutput = (version) => {
     if (reporter) return;
     fs.writeFileSync(path.join(OUTPUT, "vencord.css"), css);
     fs.rmSync(path.join(OUTPUT, "vendor"), { recursive: true, force: true });
-    fs.cpSync(path.join(dist, "vendor"), path.join(OUTPUT, "vendor"), { recursive: true });
+};
+
+const MEDIABUNNY_EXPORTS = ["MediaStreamAudioTrackSource", "MediaStreamVideoTrackSource", "Mp4OutputFormat", "Output", "StreamTarget"];
+
+const writeMediabunny = () => {
+    const esbuild = require(path.join(SOURCE, "node_modules", "esbuild"));
+    esbuild.buildSync({
+        stdin: { contents: `export { ${MEDIABUNNY_EXPORTS.join(", ")} } from "mediabunny";`, resolveDir: ROOT, loader: "js" },
+        bundle: true,
+        minify: true,
+        format: "iife",
+        globalName: "FosscordMediabunny",
+        platform: "browser",
+        target: "es2022",
+        legalComments: "none",
+        outfile: path.join(OUTPUT, "mediabunny.js"),
+    });
 };
 
 (() => {
@@ -219,6 +267,7 @@ const writeOutput = (version) => {
     });
     const { version } = JSON.parse(fs.readFileSync(path.join(SOURCE, "package.json"), "utf8"));
     writeOutput(version);
+    if (!reporter) writeMediabunny();
     fs.writeFileSync(
         path.join(OUTPUT, reporter ? "reporter.json" : "build.json"),
         JSON.stringify(

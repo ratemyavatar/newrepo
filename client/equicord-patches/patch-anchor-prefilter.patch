@@ -1,0 +1,125 @@
+diff --git a/src/webpack/patchWebpack.ts b/src/webpack/patchWebpack.ts
+--- a/src/webpack/patchWebpack.ts
++++ b/src/webpack/patchWebpack.ts
+@@ -19,6 +19,102 @@
+ 
+ export const patches = [] as Patch[];
+ 
++const patchAnchors = new WeakMap<Patch, string>();
++const anchorList = [] as string[];
++let anchorRegex: RegExp | null = null;
++
++function anchorOf(find: string | RegExp) {
++    if (typeof find === "string") return find;
++    if (find.flags.includes("i")) return "";
++    const src = find.source;
++    let best = "";
++    let run = "";
++    let depth = 0;
++    const flush = () => {
++        if (run.length > best.length) best = run;
++        run = "";
++    };
++    for (let i = 0; i < src.length; i++) {
++        const c = src[i];
++        if (c === "\\") {
++            const n = src[++i];
++            if (depth > 0) continue;
++            if (/[dDsSwWbBi0-9cxuknrtfvp]/i.test(n)) {
++                flush();
++                continue;
++            }
++            run += n;
++            continue;
++        }
++        if (c === "[") {
++            let j = i + 1;
++            while (j < src.length && src[j] !== "]") {
++                if (src[j] === "\\") j++;
++                j++;
++            }
++            i = j;
++            if (depth === 0) flush();
++            continue;
++        }
++        if (c === "(") {
++            if (depth === 0) flush();
++            depth++;
++            continue;
++        }
++        if (c === ")") {
++            depth--;
++            continue;
++        }
++        if (depth > 0) continue;
++        if (c === "|") return "";
++        if (c === "+") {
++            flush();
++            continue;
++        }
++        if (c === "*" || c === "?" || (c === "{" && /^\{\d/.test(src.slice(i)))) {
++            run = run.slice(0, -1);
++            flush();
++            if (c === "{") while (i < src.length && src[i] !== "}") i++;
++            continue;
++        }
++        if (c === "." || c === "^" || c === "$") {
++            flush();
++            continue;
++        }
++        run += c;
++    }
++    flush();
++    return best;
++}
++
++function syncPatchAnchors() {
++    let changed = false;
++    for (const patch of patches) {
++        if (patchAnchors.has(patch)) continue;
++        const anchor = anchorOf(patch.find);
++        patchAnchors.set(patch, anchor);
++        if (anchor && !anchorList.includes(anchor)) {
++            anchorList.push(anchor);
++            changed = true;
++        }
++    }
++    if (changed) anchorRegex = new RegExp(anchorList.map(a => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
++}
++
++function presentAnchors(code: string) {
++    const found = new Set<string>();
++    if (!anchorRegex) return found;
++    anchorRegex.lastIndex = 0;
++    let match: RegExpExecArray | null;
++    while ((match = anchorRegex.exec(code))) {
++        for (const anchor of anchorList) {
++            if (!found.has(anchor) && code.startsWith(anchor, match.index)) found.add(anchor);
++        }
++        anchorRegex.lastIndex = match.index + 1;
++    }
++    return found;
++}
++
+ export const SYM_ORIGINAL_MODULE_FACTORIES = Symbol("WebpackPatcher.originalModuleFactories");
+ export const SYM_IS_PROXIED_FACTORY = Symbol("WebpackPatcher.isProxiedFactory");
+ export const SYM_ORIGINAL_FACTORY = Symbol("WebpackPatcher.originalFactory");
+@@ -491,6 +587,8 @@
+     let patchedFactory = originalFactory;
+ 
+     const patchedBy = new Set<string>();
++    syncPatchAnchors();
++    const anchorsFound = presentAnchors(originalFactoryCode);
+ 
+     for (let i = 0; i < patches.length; i++) {
+         const patch = patches[i];
+@@ -506,6 +604,9 @@
+             continue;
+         }
+ 
++        const anchor = patchAnchors.get(patch);
++        if (anchor && !anchorsFound.has(anchor)) continue;
++
+         const moduleMatches = typeof patch.find === "string"
+             ? originalFactoryCode.includes(patch.find)
+             : (patch.find.global && (patch.find.lastIndex = 0), patch.find.test(originalFactoryCode));

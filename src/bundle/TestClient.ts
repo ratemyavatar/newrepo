@@ -170,7 +170,6 @@ export function TestClientAssets(app: Application) {
     app.use("/assets", compressedStatic(path.join(ASSET_FOLDER_PATH, "public")), express.static(path.join(ASSET_FOLDER_PATH, "public")));
     app.get("/assets/vencord/:file", (req, res, next) => void serveAsset(req, res, next, VENCORD_PATH, false).catch(next));
     app.use("/assets/vencord", express.static(VENCORD_PATH, noCache));
-    app.use("/vendor/monaco", express.static(path.join(VENCORD_PATH, "vendor", "monaco"), noCache));
     const manifestPath = path.join(CACHE_PATH, "release-manifest.json");
     const reviewedAssets = new Set<string>(fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, "utf8")).assets : []);
     app.get("/assets/:file", (req, res, next) => {

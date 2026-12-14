@@ -1,4 +1,22 @@
-import { MediaStreamAudioTrackSource, MediaStreamVideoTrackSource, Mp4OutputFormat, Output, StreamTarget } from "mediabunny";
+import type * as Mediabunny from "mediabunny";
+type Media = Pick<typeof Mediabunny, "MediaStreamAudioTrackSource" | "MediaStreamVideoTrackSource" | "Mp4OutputFormat" | "Output" | "StreamTarget">;
+let media: Media | null = null;
+let loading: Promise<Media> | null = null;
+export const loadMedia = () =>
+    (loading ??= new Promise<Media>((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "/assets/vencord/mediabunny.js";
+        script.onload = () => {
+            media = (window as any).FosscordMediabunny ?? null;
+            if (media) resolve(media);
+            else reject(new Error("mediabunny did not load"));
+        };
+        script.onerror = () => {
+            loading = null;
+            reject(new Error("mediabunny did not load"));
+        };
+        document.head.append(script);
+    }));
 const SEGMENT_MS = 30000;
 const MAX_CLIP_BYTES = 64 * 1024 * 1024;
 export interface Voice {
@@ -29,15 +47,22 @@ export const shareRecorder = {
         this.end();
         this.stream = stream;
         stream.getVideoTracks()[0]?.addEventListener("ended", () => this.stream === stream && this.end());
-        this.open();
-        let ticks = 0;
-        this.timer = setInterval(() => (++ticks === 1 ? this.open() : this.rotate()), SEGMENT_MS);
-        this.onReady(true);
+        loadMedia().then(
+            () => {
+                if (this.stream !== stream) return;
+                this.open();
+                let ticks = 0;
+                this.timer = setInterval(() => (++ticks === 1 ? this.open() : this.rotate()), SEGMENT_MS);
+                this.onReady(true);
+            },
+            () => this.stream === stream && this.end(),
+        );
     },
     open() {
         const stream = this.stream;
         const video = stream?.getVideoTracks()[0];
-        if (!stream || !video) return;
+        if (!stream || !video || !media) return;
+        const { MediaStreamAudioTrackSource, MediaStreamVideoTrackSource, Mp4OutputFormat, Output, StreamTarget } = media;
         const file = { data: new Uint8Array(1 << 24), size: 0 };
         const output = new Output({
             format: new Mp4OutputFormat({ fastStart: "fragmented" }),

@@ -1,6 +1,6 @@
 import definePlugin from "@utils/types";
 import { FosscordAuthor } from "../fosscordCore/shared";
-import { shareRecorder } from "./fosscordShare";
+import { loadMedia, shareRecorder } from "./fosscordShare";
 const appMedia = new Set<HTMLMediaElement>();
 const tappedMedia = new WeakSet<HTMLMediaElement>();
 let mediaTap: ((el: HTMLMediaElement) => void) | null = null;
@@ -111,6 +111,7 @@ export default definePlugin({
             return play.call(this);
         };
         (window as any).__fosscordShareRecorder = shareRecorder;
+        void loadMedia().catch(() => undefined);
         const devices = navigator.mediaDevices;
         const original = devices.getDisplayMedia.bind(devices);
         devices.getDisplayMedia = async (...args: Parameters<typeof original>) => {

@@ -76,9 +76,7 @@ place(path.join(ASSETS, "public", "notifications", "sw.js"), "notifications-sw.j
 const vencordScript = path.join(VENCORD, "vencord.js");
 const vencordHash = fs.existsSync(vencordScript) ? createHash("sha256").update(fs.readFileSync(vencordScript)).digest("hex").slice(0, 12) : null;
 if (!vencordHash) console.warn(`[prepare-assets] ${vencordScript} is missing, the client will load without Equicord. Run \`bun run build:equicord\``);
-for (const name of ["vencord.js", "vencord.css"]) if (fs.existsSync(path.join(VENCORD, name))) place(path.join(VENCORD, name), `assets/vencord/${name}`);
-placeTree(path.join(VENCORD, "vendor"), "assets/vencord/vendor");
-placeTree(path.join(VENCORD, "vendor", "monaco"), "vendor/monaco");
+for (const name of ["vencord.js", "vencord.css", "mediabunny.js"]) if (fs.existsSync(path.join(VENCORD, name))) place(path.join(VENCORD, name), `assets/vencord/${name}`);
 
 const manifest = JSON.parse(fs.readFileSync(path.join(CACHE, "release-manifest.json"), "utf8"));
 const reviewed = new Set(manifest.assets);
@@ -147,7 +145,7 @@ if (mutableRoots.size + 6 <= 100) {
     for (const rule of [...mutableRoots].sort()) headers.push("", rule, "  ! Cache-Control", "  Cache-Control: no-cache");
 } else console.warn(`[prepare-assets] ${mutableRoots.size} unhashed asset paths do not fit in the 100 _headers rules, every asset is revalidated`);
 headers.push("", "/notifications-sw.js", "  Cache-Control: no-cache");
-headers.push("", "/admin/*", "  Cache-Control: no-cache", "", "/developers/*", "  Cache-Control: no-cache", "", "/vendor/*", "  Cache-Control: no-cache");
+headers.push("", "/admin/*", "  Cache-Control: no-cache", "", "/developers/*", "  Cache-Control: no-cache");
 fs.writeFileSync(path.join(OUT, "_headers"), `${headers.join("\n")}\n`);
 
 const count = published.size + 2 + Object.keys(PAGES).length;
