@@ -715,9 +715,10 @@ function useRemoteSearch(query: string | null | undefined, categoryId: number | 
     return { height, element: text ? <RemoteSearchResults key="fosscord-federation-search" query={text} pages={pages} /> : null };
 }
 
-function GlobeIcon() {
+function GlobeIcon({ size = 24, className }: { size?: number | string; className?: string }) {
+    const px = typeof size === "number" ? size : size === "xs" ? 12 : size === "sm" ? 18 : size === "refresh_sm" ? 20 : 24;
     return (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <svg className={className} width={px} height={px} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9" />
             <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
         </svg>
@@ -1486,10 +1487,21 @@ export default definePlugin({
         label: "Other instances",
         ariaLabel: "Other instances",
         element: OwnerSettings,
+        leadingIcon: GlobeIcon,
         predicate: () => !!props.isOwner,
     }),
 
+    discoveryIcon: (src: string | null | undefined, className: string, guild: { name?: string }) =>
+        src ? <img src={src} alt="" className={className} /> : <Initials name={guild?.name ?? ""} className={`${className} fosscord-discovery-initials`} />,
+
     patches: [
+        {
+            find: /width:48,height:48,children:\(0,\i\.jsx\)\("img",\{src:/,
+            replacement: {
+                match: /(width:48,height:48,children:)\(0,\i\.jsx\)\("img",\{src:(\i),alt:"",className:(\i\.\i)\}\)/,
+                replace: "$1$self.discoveryIcon($2,$3,arguments[0].guild)",
+            },
+        },
         {
             find: 'location:"UserProfileBadgeListRows"',
             replacement: {
