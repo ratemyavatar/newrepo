@@ -1,5 +1,4 @@
 export class UserDefaults {
-    premium: boolean = true;
-    premiumType: number = 2;
+    premiumTenureScale: number = 12;
     verified: boolean = true;
 }

@@ -2,8 +2,9 @@ import { assertIdentityNameAllowed } from "@spacebar/util/util/IdentityModeratio
 import { assertMaxLength, UserFieldCaps } from "@spacebar/util/util/UserFieldCaps";
 import { readAvatarCornerRadius, withAvatarCornerRadius } from "@spacebar/util/util/AvatarCornerRadius";
 import { Request } from "express";
-import { AfterLoad, Column, Entity, FindOptionsWhere, ILike, Index, IsNull, JoinColumn, ManyToOne, OneToMany, OneToOne } from "typeorm";
+import { Column, Entity, FindOptionsWhere, ILike, Index, IsNull, JoinColumn, ManyToOne, OneToMany, OneToOne } from "typeorm";
 import { Config, Email, FieldErrors, Snowflake } from "@spacebar/util";
+import { effectivePremiumSince } from "@spacebar/util/util/PremiumTenure";
 import { Stopwatch, trimSpecial, Random } from "@spacebar/extensions";
 import { BaseClass } from "./BaseClass";
 import { sqlReturning } from "../Sql";
@@ -301,17 +302,6 @@ export class User extends BaseClass {
     @Column({ type: "jsonb", nullable: true, select: false })
     remote_badges?: { id: string; kind: string; description: string; icon?: string }[] | null;
 
-    @AfterLoad()
-    applyPremiumDefaults() {
-        const { premium, premiumType } = Config.get().defaults.user;
-        if (!premium || this.bot || this.premium_type === undefined || this.premium_type >= premiumType) return;
-        // the instance's own system accounts (official, appeals) never get premium
-        if (this.system || BigInt(this.flags ?? 0) & UserFlags.FLAGS.SYSTEM) return;
-        this.premium_type = premiumType;
-        if (this.premium !== undefined) this.premium = true;
-        this.premium_since ??= this.created_at;
-    }
-
     // TODO: I don't like this method?
     validate() {
         if (this.discriminator && this.discriminator !== "0") {
@@ -377,6 +367,7 @@ export class User extends BaseClass {
         if (this.avatar_decoration) (<UserPrivate>user).avatar_decoration_data = this.avatar_decoration.toJSON();
         user.nsfw_allowed = true;
         user.age_verification_status = 3;
+        if ("premium_since" in user) user.premium_since = this.premium_type ? effectivePremiumSince(this.premium_since) : null;
 
         return withAvatarCornerRadius(user, this.avatar_corner_radius, true) as UserPrivate;
     }
@@ -603,10 +594,9 @@ export class User extends BaseClass {
             },
             settings: settings,
 
-            premium_since: Config.get().defaults.user.premium ? new Date() : undefined,
             rights: Config.get().register.defaultRights,
-            premium: Config.get().defaults.user.premium ?? false,
-            premium_type: Config.get().defaults.user.premiumType ?? 0,
+            premium: false,
+            premium_type: 0,
             verified: Config.get().defaults.user.verified ?? true,
             created_at: new Date(),
             bot: !!bot,
