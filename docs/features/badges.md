@@ -12,7 +12,7 @@ Profiles show Discord's badges, and the **Badges** item in the account popout op
 | Game Time      | Casual to Eternal at 1, 5, 20, 75, 150, 300, 500, 1,000, 2,000 and 5,000 hours                           | Hours with a game shown as the Playing activity                    |
 | Game Variety   | Sampler to Universalist at 2, 5, 10, 15, 20, 30, 40, 60, 80 and 100 games                                | Different games shown as the Playing activity                      |
 | Streaming      | Newcomer to Phenomenon at 1, 5, 20, 75, 150, 300, 500, 1,000, 2,000 and 5,000 hours                      | Hours of Go Live that someone else watched                         |
-| Quests         | One tier                                                                                                 | Claiming a Quest reward, see [quests.md](quests.md)                |
+| Quests         | One tier                                                                                                 | Finishing a Quest, see [quests.md](quests.md)                      |
 
 Staff badges and the badges staff give out from the admin panel are listed with the rest.
 

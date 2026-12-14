@@ -63,6 +63,32 @@ async function storeAsset(quest_id: string, value: string | undefined, previous:
     return `app-assets/${quest_id}/${hash}.${extension}`;
 }
 
+export function mp4Duration(file: Buffer): number | null {
+    const find = (start: number, end: number, type: string) => {
+        for (let at = start; at + 8 <= end; ) {
+            let size = file.readUInt32BE(at);
+            let header = 8;
+            if (size === 1 && at + 16 <= end) {
+                size = Number(file.readBigUInt64BE(at + 8));
+                header = 16;
+            } else if (size === 0) size = end - at;
+            if (size < header || at + size > end) return null;
+            if (file.toString("latin1", at + 4, at + 8) === type) return { start: at + header, end: at + size };
+            at += size;
+        }
+        return null;
+    };
+    const moov = find(0, file.length, "moov");
+    const mvhd = moov && find(moov.start, moov.end, "mvhd");
+    if (!mvhd || mvhd.end - mvhd.start < 32) return null;
+    const v1 = file[mvhd.start] === 1;
+    const timescale = file.readUInt32BE(mvhd.start + (v1 ? 20 : 12));
+    const duration = v1 ? Number(file.readBigUInt64BE(mvhd.start + 24)) : file.readUInt32BE(mvhd.start + 16);
+    return timescale ? duration / timescale : null;
+}
+
+const videoDuration = (value: string | undefined) => (value?.startsWith("data:video/mp4;base64,") ? mp4Duration(Buffer.from(value.slice(value.indexOf(",") + 1), "base64")) : null);
+
 async function reward(body: AdminQuestBody, previous?: QuestReward): Promise<QuestReward> {
     if (body.reward_type === "orbs") {
         const quantity = Math.floor(Number(body.orb_quantity));
@@ -120,7 +146,9 @@ export async function buildQuestConfig(quest_id: string, body: AdminQuestBody, p
     } else {
         const video = await storeAsset(quest_id, body.video, previousTask?.assets?.video?.url, VIDEO_TYPES, "The video");
         if (!video) throw new HTTPError("A video Quest needs a video", 400);
-        task.assets = { video: { url: video, width: 1920, height: 1080 } };
+        const duration = video === previousTask?.assets?.video?.url ? previousTask.assets.video.duration : (videoDuration(body.video) ?? undefined);
+        if (duration && duration >= 1) task.target = Math.min(task.target, Math.floor(duration));
+        task.assets = { video: { url: video, width: 1920, height: 1080, ...(duration ? { duration } : {}) } };
         task.messages = { video_title: text(body.video_title ?? previousTask?.messages?.video_title ?? quest_name, "The video title", 100) };
     }
 

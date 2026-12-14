@@ -3,6 +3,7 @@ import { In, Raw } from "typeorm";
 // noinspection ES6PreferShortImport -- Causes a circular reference...
 import { fillComponentMedia, fillMessageUrlEmbeds } from "../utility/EmbedHandlers";
 import { resolveSoundmoji } from "../utility/Soundboard";
+import { ensureStandardStickerPacks } from "../utility/StickerPacks";
 import { enforceMessageAutomod } from "../utility/instanceAutomod";
 import { getDatabase, Application, Attachment, Channel, CloudAttachment, Member, Message, Role, Sticker, User, Webhook } from "@spacebar/database";
 import { Stopwatch, Random, normalizeLineEndings } from "@spacebar/extensions";
@@ -475,7 +476,13 @@ export async function handleMessage(
         await assertMessageSlowmode(channel, opts.author_id, permission);
     }
 
-    const stickers = opts.sticker_ids ? await Sticker.find({ where: { id: In(opts.sticker_ids) } }) : undefined;
+    const findStickers = (ids: string[]) => Sticker.find({ where: { id: In(ids) } });
+    let stickers = opts.sticker_ids?.length ? await findStickers(opts.sticker_ids) : undefined;
+    if (opts.sticker_ids?.length && stickers && stickers.length < new Set(opts.sticker_ids).size) {
+        await ensureStandardStickerPacks().catch(() => undefined);
+        stickers = await findStickers(opts.sticker_ids);
+        if (stickers.length < new Set(opts.sticker_ids).size) throw DiscordApiErrors.UNKNOWN_STICKER;
+    }
 
     const message = Message.create({
         ...opts,

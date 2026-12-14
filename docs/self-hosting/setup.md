@@ -216,7 +216,7 @@ Discord's standard sticker packs ship without artwork. To download the catalogue
 docker compose exec server bun scripts/provision-stickers.mjs --import-catalog
 ```
 
-On a native install, run `DOTENV_CONFIG_PATH=/path/to/instance/.env bun scripts/provision-stickers.mjs --import-catalog` instead. The script reads `DATABASE` and `STORAGE_LOCATION` from the environment or from that file, and needs PostgreSQL and file storage. Rerun it to fetch what failed, and leave out `--import-catalog` when the packs exist. Edit packs on the Sticker packs page of the [admin dashboard](../features/admin.md). Without local artwork, the CDN fetches it from Discord while `externalRequests.discordStickerPacks` is on, which is the default.
+On a native install, run `DOTENV_CONFIG_PATH=/path/to/instance/.env bun scripts/provision-stickers.mjs --import-catalog` instead. The script reads `DATABASE` and `STORAGE_LOCATION` from the environment or from that file, and needs PostgreSQL and file storage. Rerun it to fetch what failed, and leave out `--import-catalog` when the packs exist. Edit packs on the Sticker packs page of the [admin dashboard](../features/admin.md). Without local artwork, the CDN fetches it from Discord while `externalRequests.discordStickerPacks` is on, which is the default. With that setting on, the API also imports the catalogue at startup when there are no packs, and again when a message names a standard sticker it doesn't have, so the Wave button in new DMs works from the start.
 
 ## SQLite
 

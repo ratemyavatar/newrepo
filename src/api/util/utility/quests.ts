@@ -20,7 +20,7 @@ export interface QuestTask {
     type: QuestTaskType;
     target: number;
     applications?: { id: string }[];
-    assets?: { video?: { url: string; width?: number; height?: number; thumbnail?: string } };
+    assets?: { video?: { url: string; width?: number; height?: number; thumbnail?: string; duration?: number } };
     messages?: { video_title?: string; task_title?: string; task_description?: string };
 }
 

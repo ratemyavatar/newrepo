@@ -37,6 +37,7 @@ import {
 import { initInstance } from "./util/handlers/Instance";
 import { initEmbeddedActivities } from "./activities";
 import {
+    ensureStandardStickerPacks,
     recoverPendingPolls,
     dispatchMessagePush,
     startAttachmentFileSweeper,
@@ -138,6 +139,7 @@ export class SpacebarServer extends Server {
         // await BcryptWorkerPool.Init(8); // TODO: make configurable
         await GifProviderManager.init();
         ScheduledEvents.startSweeper();
+        void ensureStandardStickerPacks().catch((error) => console.warn("[Stickers] Could not import the standard sticker packs:", error));
 
         const logRequests = process.env["LOG_REQUESTS"] != undefined;
         if (logRequests && !this.options.app) {

@@ -296,7 +296,7 @@ export async function ownedProfileBadges(user: Owner, origin: string) {
     const custom = (await localProfileBadges(user)) as ProfileBadge[];
     const subscription = premium ? (premiumBadges(premium, origin) as ProfileBadge[]) : [];
     const booster = boosterBadges(boosting, origin) as ProfileBadge[];
-    const quest = (await QuestUserStatus.exists({ where: { user_id: user.id, claimed_at: Not(IsNull()) } })) ? [QUEST_BADGE] : [];
+    const quest = (await QuestUserStatus.exists({ where: { user_id: user.id, completed_at: Not(IsNull()) } })) ? [QUEST_BADGE] : [];
     const earned = EARNED.map((name) => earnedProfileBadge(LADDERS[name], states[name])).filter((badge): badge is ProfileBadge => !!badge);
     return { badges: [...custom, ...subscription, ...booster, ...quest, ...earned], states };
 }

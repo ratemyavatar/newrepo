@@ -8,7 +8,7 @@ import { ProcessLifecycle, SystemdLifecycle } from "../util/util/ProcessLifecycl
 import { Monitoring } from "../util/monitoring/Monitoring";
 import guildProfilesRoute from "./routes/guild-profiles";
 import { storageOwnership } from "./util/storageOwnership";
-import { cdnResponseSafety, storage } from "./util";
+import { cdnByteRanges, cdnResponseSafety, storage } from "./util";
 import { readdirSync } from "node:fs";
 import { ErrorHandler } from "@spacebar/cdn/util/ErrorHandler";
 
@@ -66,7 +66,7 @@ export class CDNServer extends Server {
             .filter((name) => !name.endsWith(".map") && !name.endsWith(".d") && !name.startsWith("_") && name !== "ping")
             .sort()
             .map((name) => `/${name}`);
-        this.app.use([...new Set(publicPrefixes), "/guilds/:guild_id/users/:user_id/avatars", "/guilds/:guild_id/users/:user_id/banners"], cdnResponseSafety);
+        this.app.use([...new Set(publicPrefixes), "/guilds/:guild_id/users/:user_id/avatars", "/guilds/:guild_id/users/:user_id/banners"], cdnResponseSafety, cdnByteRanges);
 
         await registerRoutes(this, path.join(__dirname, "routes/"));
 
