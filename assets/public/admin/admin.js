@@ -37,6 +37,7 @@ const html = (strings, ...values) =>
   );
 const mount = (el, content) => {
   el.innerHTML = renderValue(content);
+  if (el.id === "drawer-body") layoutPanes(el);
   return el;
 };
 
@@ -559,7 +560,7 @@ function showLogin(message) {
 
 function syncBrandIcon() {
   const image = state.overview.instance.image;
-  const icon = $(".sidebar .brand-icon");
+  const icon = $(".rail-brand .brand-icon");
   if (!image || icon?.getAttribute("src") === image) return;
   icon?.replaceWith(
     Object.assign(document.createElement("img"), { className: "brand-icon", src: image, alt: "" }),
@@ -704,6 +705,7 @@ function route() {
     history.replaceState(null, "", activeHash);
     return;
   }
+  syncPageTab(link ?? $('#nav a[data-tab="overview"]'), blocked);
   for (const a of $$("#nav a")) {
     const current = !blocked && a.dataset.tab === tab;
     a.classList.toggle("active", current);
@@ -772,7 +774,8 @@ function openDrawer(title, content) {
   $("#drawer-title").textContent = title;
   mount($("#drawer-body"), content);
   $("#drawer").hidden = false;
-  $("#app").inert = true;
+  for (const el of $$(".sidebar, #view")) el.inert = true;
+  syncRecordTab();
   drawerScrollState = ["overflow-x", "overflow-y"].map((property) => ({
     property,
     value: document.body.style.getPropertyValue(property),
@@ -787,7 +790,9 @@ function closeDrawer({ discard = false } = {}) {
   if (!discard && $("form[data-dirty]", $("#drawer")) && !confirm("Discard unsaved changes?"))
     return false;
   $("#drawer").hidden = true;
-  $("#app").inert = false;
+  for (const el of $$(".sidebar, #view")) el.inert = false;
+  $("#record-tab").hidden = true;
+  $("#page-tab").classList.add("active");
   for (const { property, value, priority } of drawerScrollState) {
     if (value) document.body.style.setProperty(property, value, priority);
     else document.body.style.removeProperty(property);
@@ -817,6 +822,50 @@ function closeDrawer({ discard = false } = {}) {
 $("#drawer").addEventListener("click", (e) => {
   if (e.target.closest("[data-close]")) closeDrawer();
 });
+$("[data-close-tab]").addEventListener("click", () => closeDrawer());
+$("#page-tab").addEventListener("click", (e) => {
+  if ($("#drawer").hidden) return;
+  e.preventDefault();
+  closeDrawer();
+});
+
+function layoutPanes(body) {
+  const left = $$(":scope > [data-pane=left]", body);
+  const right = $$(":scope > [data-pane=right]", body);
+  body.classList.toggle("panes", left.length + right.length > 0);
+  body.classList.toggle("no-left", !left.length);
+  body.classList.toggle("no-right", !right.length);
+  if (body.isConnected) queueMicrotask(syncRecordTab);
+  if (!left.length && !right.length) return;
+  const main = [...body.childNodes].filter((node) => !left.includes(node) && !right.includes(node));
+  const pane = (name, nodes) => {
+    const el = document.createElement("div");
+    el.className = `ws-pane ws-${name}`;
+    el.append(...nodes);
+    return el;
+  };
+  body.append(pane("left", left), pane("main", main), pane("right", right));
+}
+
+function syncRecordTab() {
+  if ($("#drawer").hidden) return;
+  const title = $("#drawer-title").textContent;
+  const name = $("#drawer-body .record-title, #drawer-body .ident h2")?.textContent.trim();
+  $("#record-tab-kicker").textContent = name ? title : "Open";
+  $("#record-tab-title").textContent = name || title;
+  $("#record-tab").hidden = false;
+  $("#page-tab").classList.remove("active");
+}
+
+function syncPageTab(link, blocked) {
+  const tab = $("#page-tab");
+  $("#page-tab-title").textContent = (blocked ?? link)?.firstChild?.textContent.trim() || "Overview";
+  tab.href = (blocked ?? link)?.getAttribute("href") ?? "#/overview";
+  tab.classList.toggle("active", $("#drawer").hidden);
+  const group = (blocked ?? link)?.closest(".nav-group")?.dataset.group;
+  for (const item of $$(".rail-item[data-group]")) item.classList.toggle("active", item.dataset.group === group);
+  for (const item of $$(".nav-group")) item.classList.toggle("current", item.dataset.group === group);
+}
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("#drawer").hidden && !$("dialog[open]")) closeDrawer();
 });
@@ -2473,6 +2522,76 @@ async function openIp(ip, reload) {
   });
 }
 
+const PUBLIC_FLAG_NAMES = [
+  [0, "STAFF"],
+  [1, "PARTNER"],
+  [2, "HYPESQUAD"],
+  [3, "BUG_HUNTER_LEVEL_1"],
+  [6, "HYPESQUAD_ONLINE_HOUSE_1"],
+  [7, "HYPESQUAD_ONLINE_HOUSE_2"],
+  [8, "HYPESQUAD_ONLINE_HOUSE_3"],
+  [9, "PREMIUM_EARLY_SUPPORTER"],
+  [10, "TEAM_PSEUDO_USER"],
+  [12, "SYSTEM"],
+  [14, "BUG_HUNTER_LEVEL_2"],
+  [16, "VERIFIED_BOT"],
+  [17, "VERIFIED_DEVELOPER"],
+  [18, "CERTIFIED_MODERATOR"],
+  [19, "BOT_HTTP_INTERACTIONS"],
+  [20, "SPAMMER"],
+  [22, "ACTIVE_DEVELOPER"],
+];
+
+function flagNames(u) {
+  let bits;
+  try {
+    bits = BigInt(u.flags ?? 0) | BigInt(u.public_flags ?? 0);
+  } catch {
+    return [];
+  }
+  const names = PUBLIC_FLAG_NAMES.filter(([bit]) => bits & (1n << BigInt(bit))).map(([, name]) => name);
+  if (u.bot) names.push("BOT");
+  if (u.verified) names.push("VERIFIED_EMAIL");
+  if (u.premium_type) names.push(`PREMIUM_TYPE_${u.premium_type}`);
+  if (u.federated_instance) names.push("FEDERATED");
+  return names;
+}
+
+function userLabels(u) {
+  const labels = [];
+  if (u.disabled) labels.push("DISABLED");
+  if (u.deleted) labels.push("DELETED");
+  if (u.suspended_until && new Date(u.suspended_until) > new Date()) labels.push("SUSPENDED");
+  if (u.account_standing && u.account_standing !== 100) labels.push(`STANDING_${u.account_standing}`);
+  if (u.join_status && u.join_status !== "approved") labels.push(`JOIN_${String(u.join_status).toUpperCase()}`);
+  for (const ban of u.instance_bans ?? []) labels.push(ban.ip ? "IP_BANNED" : "INSTANCE_BANNED");
+  return [...new Set(labels)];
+}
+
+function userInfoCard(u) {
+  const lastSeen = (u.ips ?? []).map((entry) => entry.last_seen).filter(Boolean).sort().at(-1);
+  const latestIp = (u.ips ?? [])[0]?.ip ?? u.registration_ip;
+  const flags = flagNames(u);
+  const labels = userLabels(u);
+  const field = (label, value) => html`<div class="zen-field"><span class="zen-label">${label}</span><span class="zen-value">${value}</span></div>`;
+  return html`<details class="card zen-card" open data-pane="right">
+      <summary>User Info</summary>
+      <div class="zen-user">
+          ${avatar(u)}
+          <div><strong>${u.username}${u.discriminator && u.discriminator !== "0" ? `#${u.discriminator}` : ""}</strong>${u.global_name ? html`<span class="muted">${u.global_name}</span>` : ""}</div>
+      </div>
+      ${field("User ID", html`<code>${u.id}</code>`)}
+      ${field("User Since", fmtDate(u.created_at))}
+      ${field("Last Seen", lastSeen ? fmtDate(lastSeen) : html`<span class="muted">Never</span>`)}
+      ${latestIp ? field("Last IP", html`<span class="zen-loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z" /></svg><code>${latestIp}</code></span>`) : ""}
+      ${u.federated_instance ? field("Home instance", u.federated_instance) : field("Email", u.email ? html`<span>${u.email}${u.verified ? html` <span class="zen-verified">(verified)</span>` : html` <span class="zen-unverified">(unverified)</span>`}</span>` : html`<span class="muted">None</span>`)}
+      ${field("Usage Statistics", `${plural(u.session_count ?? 0, "session")}, ${plural(u.guilds?.length ?? 0, "server")}`)}
+      ${field("Nitro", u.premium_type ? `Tier ${u.premium_type}${u.premium_since ? ` since ${fmtDay(u.premium_since)}` : ""}` : "No")}
+      ${field("User Flags", flags.length ? html`<span class="zen-chips">${flags.map((name) => html`<span class="zen-chip">${name}</span>`)}</span>` : html`<span class="muted">None</span>`)}
+      ${field("Smite Labels", labels.length ? html`<span class="zen-chips">${labels.map((name) => html`<span class="zen-chip smite">${name}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></span>`)}</span>` : html`<span class="muted">None</span>`)}
+  </details>`;
+}
+
 function userBadges(u) {
   const badges = [];
   if (hasRight(u.rights, 0))
@@ -2653,22 +2772,32 @@ async function openUser(id, reload) {
   mount(
     body,
     html`
-            <div class="ident">
+            <div class="ident record-head">
                 ${avatar(u, "large")}
                 <div>
-                    <h2>${userName(u)}</h2>
+                    <h2 class="record-title">${userName(u)}</h2>
                     <span class="muted">${userTag(u)}</span>
                     <code class="muted">${u.id}</code>
                 </div>
             </div>
             ${userBadges(u)}
-            <div class="row">
-              ${isOperator && !u.bot && !u.system && !home ? html`<a class="btn" href="#/official/${u.id}">Message as Official</a>` : ""}
-              ${access.audit ? html`<a class="btn ghost" href="#/audit" id="user-audit">Staff actions on this account</a>` : ""}
-            </div>
+            <p class="record-via muted">Via ${home ? `federation from ${home}` : "registration"} · Created ${fmtDate(u.created_at)}</p>
+            <div class="zenbar-head" data-pane="right">${state.overview.instance.name} Zenbar</div>
+            ${
+              (isOperator && !u.bot && !u.system && !home) || access.audit
+                ? html`<details class="card zen-card" open data-pane="right">
+                      <summary>Staff Copilot</summary>
+                      <div class="stack" style="gap:8px">
+                          ${isOperator && !u.bot && !u.system && !home ? html`<a class="btn primary block" href="#/official/${u.id}">Message as Official</a>` : ""}
+                          ${access.audit ? html`<a class="btn block" href="#/audit" id="user-audit">Staff actions on this account</a>` : ""}
+                      </div>
+                  </details>`
+                : ""
+            }
+            ${userInfoCard(u)}
             ${
               home
-                ? html`<div class="card stack" id="user-home">
+                ? html`<div class="card stack" id="user-home" data-pane="left">
                       <h3>Account on ${home}</h3>
                       <p class="muted" style="margin:0">
                           This person's account lives on ${home}, and this instance keeps a copy because they share a server or a DM with someone here. ${home} owns their profile and
@@ -2684,7 +2813,7 @@ async function openUser(id, reload) {
                       </div>
                       ${u.bio ? html`<p style="margin:0;white-space:pre-wrap">${u.bio}</p>` : ""}
                   </div>
-                  <form id="shadow-form" class="card stack">
+                  <form id="shadow-form" class="card stack" data-pane="left">
                       <h3>On this instance</h3>
                       <label class="toggle"
                           ><input type="checkbox" name="disabled" ${u.disabled ? raw("checked") : ""} /><span
@@ -2695,15 +2824,7 @@ async function openUser(id, reload) {
                   </form>`
                 : ""
             }
-            <div class="card" ${home ? raw("hidden") : ""}>
-                <div class="list">
-                    <div class="list-item"><span class="grow muted">Email</span><span>${u.email || "—"}</span></div>
-                    <div class="list-item"><span class="grow muted">Registered</span><span>${fmtDate(u.created_at)}</span></div>
-                    <div class="list-item"><span class="grow muted">Active sessions</span><span>${fmtNumber(u.session_count)}</span></div>
-                    <div class="list-item"><span class="grow muted">Registration IP</span>${u.registration_ip ? html`<code>${u.registration_ip}</code>` : html`<span class="muted">Not recorded</span>`}</div>
-                </div>
-            </div>
-            <section class="card stack" id="ips-card" ${home ? raw("hidden") : ""}>
+            <section class="card stack" id="ips-card" data-pane="right" ${home ? raw("hidden") : ""}>
                 <h3>IP addresses (${fmtNumber(u.ips?.length ?? 0)})</h3>
                 ${
                   u.ips?.length
@@ -2760,7 +2881,7 @@ async function openUser(id, reload) {
             ${
               home || access.manage_users
                 ? ""
-                : html`<div class="card">
+                : html`<div class="card" data-pane="left">
                       <h3>Profile</h3>
                       <div class="list">
                           <div class="list-item"><span class="grow muted">Display name</span><span>${u.global_name || html`<span class="muted">Not set</span>`}</span></div>
@@ -2880,16 +3001,16 @@ async function openUser(id, reload) {
             ${
               home
                 ? ""
-                : html`<div class="card stack" id="staff-roles-card"></div>
+                : html`<div class="card stack" id="staff-roles-card" data-pane="left"></div>
                       ${access.reports ? html`<div class="card stack" id="standing-card"></div>` : ""}
-                      <div class="card stack" id="security-card"></div>
+                      <div class="card stack" id="security-card" data-pane="right"></div>
                       <div class="card stack" id="sessions-card"></div>
                       <div class="card stack" id="invites-card"></div>`
             }
 
             ${
               u.guilds.length
-                ? html`<div class="card">
+                ? html`<div class="card" data-pane="left">
                           <h3>Servers (${u.guilds.length})</h3>
                           <div class="list">
                               ${u.guilds.map(
@@ -2911,7 +3032,7 @@ async function openUser(id, reload) {
             }
             ${
               u.instance_bans.length
-                ? html`<div class="card">
+                ? html`<div class="card" data-pane="left">
                           <h3>Instance bans</h3>
                           <div class="list">
                               ${u.instance_bans.map(
@@ -2924,7 +3045,7 @@ async function openUser(id, reload) {
             }
             ${
               home && access.manage_users
-                ? html`<div class="card danger-zone stack">
+                ? html`<div class="card danger-zone stack" data-pane="right">
                       <h3>Danger zone</h3>
                       <p class="muted" style="margin:0">
                           Deletes this instance's copy of the account with its messages, DMs and memberships here. Their account on ${home} stays. The copy comes back if they
@@ -2934,7 +3055,7 @@ async function openUser(id, reload) {
                   </div>`
                 : !home && !isSelf && access.manage_users
                 ? html`
-                    <div class="card danger-zone stack">
+                    <div class="card danger-zone stack" data-pane="right">
                       <h3>Danger zone</h3>
                       <p class="muted" style="margin: 0">
                         Permanently deletes the account, its DMs and memberships, and hands owned servers to the
@@ -3023,7 +3144,7 @@ async function openUser(id, reload) {
           const restored = await act(null, () => api(`/admin/users/${u.id}`, { method: "PATCH", body: { suspended_until: until } }), `Suspended until ${fmtDate(until)} again`);
           if (restored === undefined) return;
           reload?.();
-          if (!$("#drawer").hidden && $("#drawer-body .ident code")?.textContent === u.id) openUser(u.id, reload);
+          if (!$("#drawer").hidden && $("#drawer-body .record-head code")?.textContent === u.id) openUser(u.id, reload);
         },
       },
     });
@@ -4254,17 +4375,23 @@ function openReport(r, reload) {
   const body = openDrawer(
     `${REPORT_TYPES[r.type] ?? r.type} report`,
     html`
-            <div class="row" style="justify-content:space-between">
-                <div>
-                    <h2>${r.reason || "No reason picked"}</h2>
-                    <span class="muted">Reported ${fmtDate(r.created_at)}</span>
-                </div>
-                <span class="badge ${reportStatus(r.status)[2]}" style="font-size:12px;padding:3px 10px"><span class="dot"></span>${reportStatus(r.status)[1]}</span>
+            <div class="record-head">
+                <h2 class="record-title">${lastReason || REPORT_TYPES[r.type] || "Report"}</h2>
+                <p class="record-via muted">Via the client's Report menu · ${fmtDate(r.created_at)}</p>
+                ${r.status !== "open" ? html`<p class="record-archived">This report is ${reportStatus(r.status)[1].toLowerCase()}.</p>` : ""}
+            </div>
+
+            <div class="card ticket-props" data-pane="left">
+                <div class="prop"><span class="prop-label">Type</span><span class="prop-value">${REPORT_TYPES[r.type] ?? r.type}</span></div>
+                <div class="prop"><span class="prop-label">Status</span><span class="prop-value"><span class="badge ${reportStatus(r.status)[2]}"><span class="dot"></span>${reportStatus(r.status)[1]}</span></span></div>
+                <div class="prop"><span class="prop-label">Requester</span><span class="prop-value">${r.reporter ? html`<span class="ident">${avatar(r.reporter)}<span>${userName(r.reporter)}</span></span>` : "—"}</span></div>
+                <div class="prop"><span class="prop-label">Assignee</span><span class="prop-value">${r.resolved_by ? userName(r.resolved_by) : html`<span class="muted">Unassigned</span>`}</span></div>
+                <div class="prop"><span class="prop-label">Tags</span><span class="prop-value zen-chips">${(r.reason ? r.reason.split(" › ") : ["no_reason"]).map((tag) => html`<span class="zen-chip">${tag.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}</span>`)}<span class="zen-chip">${r.type}</span></span></div>
             </div>
 
             ${
               snap.content !== undefined
-                ? html`<div class="card stack" style="gap:8px">
+                ? html`<div class="card stack ticket-bubble" style="gap:8px">
                           <div class="row" style="justify-content:space-between">
                               <h3 style="margin:0">${r.type === "widget" ? `Reported widget${snap.name ? `: ${snap.name}` : ""}` : "Reported message"}</h3>
                               <span class="row" style="gap:6px">
@@ -4329,7 +4456,7 @@ function openReport(r, reload) {
 
             ${
               r.related?.open > 1
-                ? html`<div class="card"><strong>${fmtNumber(r.related.open)} open reports</strong> <span class="muted">from ${fmtNumber(r.related.reporters)} ${r.related.reporters === 1 ? "person" : "different people"} about this ${r.related.scope === "message" ? "message" : "user"}.</span></div>`
+                ? html`<div class="card" data-pane="left"><strong>${fmtNumber(r.related.open)} open reports</strong> <span class="muted">from ${fmtNumber(r.related.reporters)} ${r.related.reporters === 1 ? "person" : "different people"} about this ${r.related.scope === "message" ? "message" : "user"}.</span></div>`
                 : ""
             }
 
@@ -4341,11 +4468,13 @@ function openReport(r, reload) {
                               ${[...snap.context.filter((m) => !m.after), { reported: true }, ...snap.context.filter((m) => m.after)].map((m) =>
                                 m.reported
                                   ? html`<div class="report-context-item reported">
+                                            ${snap.author ? html`<span class="ctx-avatar">${avatar(snap.author)}</span>` : ""}
                                             <strong>${snap.author ? userName(snap.author) : "Reported message"}</strong>
                                             <span class="muted">Reported message</span>
                                             <p>${snap.content || html`<span class="muted">No text</span>`}</p>
                                         </div>`
                                   : html`<div class="report-context-item ${m.author?.id === r.reported_user?.id ? "same-author" : ""}">
+                                            ${m.author ? html`<span class="ctx-avatar">${avatar(m.author)}</span>` : ""}
                                             <strong>${m.author ? userName(m.author) : "Unknown"}</strong>
                                             <span class="muted">${fmtDate(m.sent_at)}</span>
                                             ${m.encrypted && !m.encrypted.verified ? html`<span class="badge">Encrypted, not shared</span>` : ""}
@@ -4361,7 +4490,9 @@ function openReport(r, reload) {
                 : ""
             }
 
-            <div class="card">
+            <div class="zenbar-head" data-pane="right">${state.overview.instance.name} Zenbar</div>
+            <details class="card zen-card" open data-pane="right">
+                <summary>Report Info</summary>
                 <div class="list">
                     ${
                       r.reported_user
@@ -4436,11 +4567,12 @@ function openReport(r, reload) {
                             </div>`,
                     )}
                 </div>
-            </div>
+            </details>
 
             ${
               r.status !== "open"
-                ? html`<div class="card">
+                ? html`<div class="card internal-note">
+                          <div class="note-head"><strong>${r.resolved_by ? userName(r.resolved_by) : "Staff"}</strong><span class="note-pill">Internal</span><span class="muted">${fmtDate(r.resolved_at)}</span></div>
                           <div class="list">
                               <div class="list-item">
                                   <span class="grow muted">${reportStatus(r.status)[1]} by</span><span>${r.resolved_by ? userName(r.resolved_by) : "—"}</span>
@@ -4454,7 +4586,7 @@ function openReport(r, reload) {
             }
             ${
               r.status === "open" && r.reported_user && access.moderate
-                ? html`<form id="report-violation" class="card stack">
+                ? html`<form id="report-violation" class="card stack" data-pane="right">
                           <h3>Issue a violation</h3>
                           <label
                               >Type<select name="classification_type">
@@ -4491,7 +4623,7 @@ function openReport(r, reload) {
 
             ${
               access.moderate
-                ? html`<form id="report-form" class="card stack">
+                ? html`<form id="report-form" class="card stack composer">
                 <h3>${r.status === "open" ? "Close this report" : "Change the outcome"}</h3>
                 <label>Note<span class="hint">For staff only. The reporter isn't told.</span><textarea name="note" maxlength="2000">${r.resolution_note ?? ""}</textarea></label>
                 ${
@@ -7006,14 +7138,16 @@ async function openGuild(id, reload, openSection = "") {
   mount(
     body,
     html`
-            <div class="ident">
+            <div class="ident record-head">
                 ${guildIcon(g, "large")}
                 <div>
-                    <h2>${g.name}</h2>
+                    <h2 class="record-title">${g.name}</h2>
                     <code class="muted">${g.id}</code>
                 </div>
             </div>
-            <div class="card">
+            <div class="zenbar-head" data-pane="right">${state.overview.instance.name} Zenbar</div>
+            <details class="card zen-card" open data-pane="right">
+                <summary>Server Info</summary>
                 <div class="list">
                     <div class="list-item">
                         <span class="grow muted">Owner</span>
@@ -7030,7 +7164,7 @@ async function openGuild(id, reload, openSection = "") {
                     <div class="list-item"><span class="grow muted">Channels</span><span>${fmtNumber(g.channel_count)}</span></div>
                     <div class="list-item"><span class="grow muted">Created</span><span>${fmtDate(snowflakeDate(g.id))}</span></div>
                 </div>
-            </div>
+            </details>
 
             <form id="guild-form" class="card stack">
                 <h3>Details</h3>
@@ -7151,7 +7285,7 @@ async function openGuild(id, reload, openSection = "") {
                 <div class="form-actions"><button class="btn primary" type="submit">Save server</button></div>
             </form>
 
-            <details class="card" id="server-resources">
+            <details class="card" id="server-resources" data-pane="left">
                 <summary>Manage channels and roles</summary>
                 <p class="muted">Create channels and roles, or edit their details and permissions.</p>
                 <div id="server-resource-body" class="stack"></div>
@@ -7176,7 +7310,7 @@ async function openGuild(id, reload, openSection = "") {
                 <p class="muted">Rename or delete the server's custom emoji, stickers and soundboard sounds.</p>
                 <div class="stack" data-section-body></div>
             </details>
-            <div class="card danger-zone stack">
+            <div class="card danger-zone stack" data-pane="right">
                 <h3>Danger zone</h3>
                 <p class="muted" style="margin:0">Deletes the server with all its channels, messages, roles and members. This can't be undone.</p>
                 <label>Type the server name to confirm<input id="guild-confirm" placeholder="${g.name}" autocomplete="off" /></label>

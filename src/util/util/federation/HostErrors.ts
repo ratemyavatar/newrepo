@@ -37,7 +37,7 @@ export const describeHostAnswer = (instance: string, status: number, body: unkno
     if (typeof raw.raw === "string")
         return new FederationRequestError(
             "host_bad_response",
-            `${instance} answered HTTP ${status} with a page instead of a Meowcord response. It may be down, updating, or behind a misconfigured proxy.`,
+            `${instance} answered HTTP ${status} with a page instead of a federation response. It may be down, updating, or behind a misconfigured proxy.`,
             502,
         );
     return new FederationRequestError("host_error", `${instance} answered HTTP ${status}${message ? `: ${message}` : ""}. Try again later.`, 502);

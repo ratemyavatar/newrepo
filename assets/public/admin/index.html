@@ -5,21 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>__INSTANCE_NAME__ Admin</title>
-    <link rel="icon" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
     <link rel="stylesheet" href="/admin/admin.css" />
   </head>
   <body>
     <a class="skip-link" href="#view">Skip to content</a>
     <div id="login" class="login" hidden>
-      <form class="card login-card" id="login-form" autocomplete="on">
-        <div class="brand login-brand">
+      <form class="login-card" id="login-form" autocomplete="on">
+        <div class="login-brand">
           __INSTANCE_ICON__
-          <div>
-            <strong>__INSTANCE_NAME__</strong>
-            <span class="muted">Admin</span>
-          </div>
+          <strong>__INSTANCE_NAME__</strong>
         </div>
-        <h1>Sign in</h1>
+        <h1>Sign in to Admin</h1>
         <p class="muted">Use an account that has admin rights on this instance.</p>
         <label
           >Email or username<input
@@ -42,16 +39,60 @@
     </div>
 
     <div id="app" class="app" hidden>
+      <nav class="rail" aria-label="Areas">
+        <a class="rail-brand" href="#/overview" title="__INSTANCE_NAME__ Admin">__INSTANCE_ICON__</a>
+        <a class="rail-item" href="#/overview" data-group="instance" title="Instance">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+          <span>Instance</span>
+        </a>
+        <a class="rail-item" href="#/users" data-group="people" title="People & servers">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2zm15.5-9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 13c-.6 0-1.2.1-1.7.2 1.6 1.4 2.7 3.3 2.7 5.8v2h4v-1.5c0-3.6-2.2-6.5-5-6.5Z" /></svg>
+          <span>People</span>
+        </a>
+        <a class="rail-item" href="#/staff" data-group="staff" title="Staff">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 13c-2-.7-3.7-2.1-4.8-4 .9-1.5 2.8-2.5 4.8-2.5s3.9 1 4.8 2.5c-1.1 1.9-2.8 3.3-4.8 4Z" /></svg>
+          <span>Staff</span>
+        </a>
+        <a class="rail-item" href="#/store" data-group="custom" title="Customization">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.4 1.5-1.4H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8Zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z" /></svg>
+          <span>Custom</span>
+        </a>
+        <a class="rail-item" href="#/performance" data-group="ops" title="Operations">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l2-6 4 12 2-6h6v2h-4.6L13 23 9 11l-.6 2H3z" /></svg>
+          <span>Ops</span>
+        </a>
+        <span class="rail-spacer"></span>
+        <a class="rail-item" href="/app" title="Back to app">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8 1.4-1.4L5.8 13H22v-2H5.8l5.6-5.6z" /></svg>
+          <span>App</span>
+        </a>
+      </nav>
+
+      <header class="topbar">
+        <div class="tabs" id="workspace-tabs" aria-label="Open items">
+          <a class="ws-tab" id="page-tab" href="#/overview"
+            ><span class="ws-tab-kicker">Page</span><span class="ws-tab-title" id="page-tab-title">Overview</span></a
+          >
+          <span class="ws-tab record" id="record-tab" hidden
+            ><span class="ws-tab-text"
+              ><span class="ws-tab-kicker" id="record-tab-kicker">Record</span><span class="ws-tab-title" id="record-tab-title"></span></span
+            ><button type="button" data-close-tab aria-label="Close tab">✕</button></span
+          >
+        </div>
+        <div class="topbar-tools">
+          <a class="topbar-link" href="/status" target="_blank" rel="noopener">Status page ↗</a>
+          <div class="me" id="me"></div>
+          <button class="btn ghost small" id="logout" type="button">Sign out</button>
+        </div>
+      </header>
+
       <aside class="sidebar">
-        <div class="brand">
-          __INSTANCE_ICON__
-          <div>
-            <strong id="brand-name">__INSTANCE_NAME__</strong>
-            <span class="muted">Admin</span>
-          </div>
+        <div class="views-head">
+          <strong id="brand-name">__INSTANCE_NAME__</strong>
+          <span class="muted">Admin views</span>
         </div>
         <div class="nav-search">
-          <label for="nav-search">Search</label>
+          <label for="nav-search" class="visually-hidden">Search</label>
           <input
             id="nav-search"
             type="search"
@@ -62,23 +103,21 @@
             aria-describedby="nav-search-hint"
             autocomplete="off"
             spellcheck="false"
-            placeholder="People, servers, IPs, pages"
+            placeholder="Search people, servers, IPs"
           />
           <span class="hint" id="nav-search-hint">⌘ / Ctrl K</span>
           <div id="jump-results" class="jump-results" role="listbox" aria-label="Search results" hidden></div>
         </div>
         <nav id="nav" aria-label="Admin sections">
-          <div class="nav-group">
+          <div class="nav-group" data-group="instance">
             <span class="nav-label">Instance</span>
             <a href="#/overview" data-tab="overview">Overview</a>
             <a href="#/settings" data-tab="settings" data-access="settings">Site settings</a>
             <a href="#/official" data-tab="official" data-access="operator">Official inbox</a>
-            <a href="#/announcements" data-tab="announcements" data-access="settings"
-              >Announcements</a
-            >
+            <a href="#/announcements" data-tab="announcements" data-access="settings">Announcements</a>
             <a href="#/federation" data-tab="federation" data-access="operator">Federation</a>
           </div>
-          <div class="nav-group">
+          <div class="nav-group" data-group="people">
             <span class="nav-label">People & servers</span>
             <a href="#/users" data-tab="users" data-access="users">Users & profiles</a>
             <a href="#/invites" data-tab="invites" data-access="users">Instance invites</a>
@@ -86,12 +125,12 @@
             <a href="#/reports" data-tab="reports" data-access="reports">Reports</a>
             <a href="#/automod" data-tab="automod" data-access="reports">Automod</a>
           </div>
-          <div class="nav-group">
+          <div class="nav-group" data-group="staff">
             <span class="nav-label">Staff</span>
             <a href="#/staff" data-tab="staff" data-access="staff">Staff roles</a>
             <a href="#/audit" data-tab="audit" data-access="audit">Audit log</a>
           </div>
-          <div class="nav-group">
+          <div class="nav-group" data-group="custom">
             <span class="nav-label">Customization</span>
             <a href="#/store" data-tab="store" data-access="settings">Shop & collectibles</a>
             <a href="#/stickers" data-tab="stickers" data-access="settings">Sticker packs</a>
@@ -99,7 +138,7 @@
             <a href="#/experiments" data-tab="experiments" data-access="settings">Experiments</a>
             <a href="#/games" data-tab="games" data-access="settings">Games</a>
           </div>
-          <div class="nav-group">
+          <div class="nav-group" data-group="ops">
             <span class="nav-label">Operations</span>
             <a href="#/performance" data-tab="performance" data-access="system">Performance</a>
             <a href="#/status" data-tab="status" data-access="status">Status page</a>
@@ -107,27 +146,18 @@
           </div>
           <p id="nav-empty" class="muted" hidden>No pages match this search.</p>
         </nav>
-        <div class="sidebar-foot">
-          <div class="me" id="me"></div>
-          <a class="btn ghost small" href="/status" target="_blank" rel="noopener"
-            >View status page ↗</a
-          >
-          <a class="btn ghost small" href="/app">Back to app</a>
-          <button class="btn ghost small" id="logout" type="button">Sign out</button>
-        </div>
       </aside>
       <main id="view" class="view"></main>
-    </div>
 
-    <div id="drawer" class="drawer" hidden>
-      <div class="drawer-backdrop" data-close></div>
-      <section class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
-        <header class="drawer-head">
-          <h2 id="drawer-title"></h2>
-          <button class="btn ghost small" type="button" data-close aria-label="Close">✕</button>
-        </header>
-        <div id="drawer-body" class="drawer-body"></div>
-      </section>
+      <div id="drawer" class="drawer" hidden>
+        <section class="drawer-panel" aria-labelledby="drawer-title">
+          <header class="drawer-head">
+            <h2 id="drawer-title"></h2>
+            <button class="btn ghost small" type="button" data-close aria-label="Close">Close</button>
+          </header>
+          <div id="drawer-body" class="drawer-body"></div>
+        </section>
+      </div>
     </div>
 
     <div id="toasts" class="toasts" role="status" aria-live="polite"></div>

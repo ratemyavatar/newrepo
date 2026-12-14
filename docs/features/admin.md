@@ -29,6 +29,8 @@ The dashboard is at `admin.` followed by the instance's domain, and `/admin` red
 
 Lists show 50 rows a page. The Users and Servers pages take a cursor, `after` in the admin API, and every other admin list refuses an `offset` past 10,000. The sidebar lists only the pages your rights open, and a link to any other page names the right it needs. Command+K or Ctrl+K searches pages, people, servers and IP addresses.
 
+The dashboard is laid out like a support desk. A dark rail on the left jumps between areas, the views column lists the pages in that area, and the top bar shows the open page and any open record as tabs. Users, reports and servers open as records in three panes: properties on the left, the record itself in the middle (a report shows the reported message and the conversation around it as chat bubbles, with staff notes in orange), and an info sidebar on the right with the account details, flags, labels and actions. Narrow screens stack the panes and move the rail to the bottom.
+
 ## Staff roles
 
 A staff role is a named set of instance rights with a position, a color and a badge switch. An account's rights are its own `rights` plus the rights of every role it holds, and a role can never carry `OPERATOR`. The first start seeds these roles, which operators can rename, edit, reorder or delete on the Staff roles page:
