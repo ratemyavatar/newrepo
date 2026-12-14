@@ -26,7 +26,19 @@ import { ProcessLifecycle, SystemdLifecycle } from "../util/util/ProcessLifecycl
 import { outboundProxyStatus } from "../util/util/networking/SocksTransport";
 import { Monitoring } from "../util/monitoring/Monitoring";
 import { BcryptWorkerPool } from "../util/util/workers/bcrypt/BcryptWorkerPool";
-import { Authentication, CORS, ExternalProxy, ImageProxy, KlipyProxy, BodyParser, ErrorHandler, initRateLimits, initTopLevelRateLimits, initTranslation } from "./middlewares";
+import {
+    Authentication,
+    CORS,
+    ExternalProxy,
+    ImageProxy,
+    KlipyProxy,
+    TenorProxy,
+    BodyParser,
+    ErrorHandler,
+    initRateLimits,
+    initTopLevelRateLimits,
+    initTranslation,
+} from "./middlewares";
 import { initInstance } from "./util/handlers/Instance";
 import { initEmbeddedActivities } from "./activities";
 import {
@@ -120,6 +132,7 @@ export class SpacebarServer extends Server {
         app.use("/imageproxy/:hash/:size/:url", ImageProxy);
         app.get("/external/:hash/{*path}", ExternalProxy);
         app.get("/klipy/{*path}", KlipyProxy);
+        app.get("/tenor/{*path}", TenorProxy);
 
         this.app.use(ErrorHandler);
     }

@@ -2,12 +2,11 @@ import { Config, fetchPublicUrl } from "@spacebar/util";
 import { Request, Response } from "express";
 import { finished } from "node:stream/promises";
 
-const HOSTS = ["static.klipy.com", "static2.klipy.com"];
 const PASSTHROUGH_HEADERS = ["content-type", "content-range", "accept-ranges", "last-modified", "etag"];
 let active = 0;
 
-export async function KlipyProxy(req: Request, res: Response) {
-    const path = req.originalUrl.split("?")[0].replace(/^\/klipy\//, "");
+const createMediaProxy = (prefix: string, HOSTS: string[]) => async (req: Request, res: Response) => {
+    const path = req.originalUrl.split("?")[0].slice(prefix.length + 2);
     if (!/^[\w\-./%]+$/.test(path) || path.includes("..") || path.length > 2048) return res.status(400).send("Invalid path");
     if (!Config.get().externalRequests.thirdParty) return res.status(503).send("External media requests are disabled");
     if (active >= 4) return res.status(503).set("Retry-After", "1").send("Media capacity is busy");
@@ -70,4 +69,7 @@ export async function KlipyProxy(req: Request, res: Response) {
         controller.abort();
         active--;
     }
-}
+};
+
+export const KlipyProxy = createMediaProxy("klipy", ["static.klipy.com", "static2.klipy.com"]);
+export const TenorProxy = createMediaProxy("tenor", ["media.tenor.com", "media1.tenor.com"]);
