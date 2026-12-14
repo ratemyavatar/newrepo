@@ -3,6 +3,8 @@
 /* ---------- tiny helpers ---------- */
 
 const API = "/api/v9";
+const APP_URL = location.hostname.startsWith("admin.") ? `${location.protocol}//${location.host.slice(6)}/app` : "/app";
+for (const link of document.querySelectorAll('a[href="/app"]')) link.href = APP_URL;
 const SNOWFLAKE_EPOCH = 1420070400000n;
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -883,7 +885,7 @@ function filterNavigation() {
 $("#nav-search").addEventListener("input", filterNavigation);
 
 const jump = { controller: null, options: [], active: -1, generation: 0 };
-const looksLikeIp = (text) => /^[0-9a-f:.]+$/i.test(text) && (/^\d{1,3}(\.\d{1,3}){3}$/.test(text) || (text.includes(":") && text.length > 2));
+const looksLikeIp = (text) => /^ip-[0-9a-f]{16}$/i.test(text) || (/^[0-9a-f:.]+$/i.test(text) && (/^\d{1,3}(\.\d{1,3}){3}$/.test(text) || (text.includes(":") && text.length > 2)));
 
 function setJumpActive(index) {
   const input = $("#nav-search");
@@ -2089,7 +2091,7 @@ async function renderIps(view, tabs) {
       ${tabs}
       <div class="row" style="margin-bottom:12px">
         <label class="grow list-search"
-          >Find addresses<input id="ip-search" type="search" inputmode="text" placeholder="Start of an address, like 203.0.113." value="${ipsState.q}" aria-controls="ip-results"
+          >Find addresses<input id="ip-search" type="search" inputmode="text" placeholder="An address or its ip- hash" value="${ipsState.q}" aria-controls="ip-results"
         /></label>
       </div>
       <div class="list-status muted" id="ip-status" role="status" aria-live="polite" hidden></div>
@@ -2187,7 +2189,7 @@ async function renderIpBans(view, tabs) {
       }
       <div class="row list-controls">
         <label class="grow list-search"
-          >Find banned addresses<input id="ip-ban-search" type="search" inputmode="text" spellcheck="false" placeholder="Start of an address, like 203.0.113." value="${ipBansState.q}" aria-controls="ip-ban-results"
+          >Find banned addresses<input id="ip-ban-search" type="search" inputmode="text" spellcheck="false" placeholder="An address or its ip- hash" value="${ipBansState.q}" aria-controls="ip-ban-results"
         /></label>
         <label class="list-filter">Show<select id="ip-ban-kind">${options(IP_BAN_KINDS, ipBansState.kind)}</select></label>
       </div>
@@ -4327,7 +4329,7 @@ async function renderReports(view) {
       reportsState.offset = 0;
       if (reportsState.user_id) reportsState.user_id = undefined;
       else if (reportsState.status === "all") {
-        location.href = "/app";
+        location.href = APP_URL;
         return;
       } else reportsState.status = reportsState.status === "open" ? "all" : "open";
       load();
@@ -7017,7 +7019,7 @@ async function renderGuilds(view) {
         $("[data-empty-action]", results)?.addEventListener("click", () => {
           if (!guildsState.q) {
             if (remote) location.hash = "#/guilds";
-            else location.href = "/app";
+            else location.href = APP_URL;
             return;
           }
           guildsState.q = "";

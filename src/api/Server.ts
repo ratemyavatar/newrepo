@@ -1,3 +1,4 @@
+import { adminIpHash } from "./util/utility/adminIpHash";
 import path from "node:path";
 import { Request, Response, Router } from "express";
 import morgan from "morgan";
@@ -87,6 +88,7 @@ export class SpacebarServer extends Server {
         initTopLevelRateLimits(this.app);
         await initTranslation(api);
         api.use(homeRelay);
+        api.use(adminIpHash);
 
         this.routes = [
             ...(await registerRoutes(this, path.join(__dirname, "routes", "/"), api)),
