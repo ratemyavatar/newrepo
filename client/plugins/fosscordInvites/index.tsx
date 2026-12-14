@@ -18,6 +18,8 @@ type Overview = {
     joined: Joined[];
 };
 type Lookup = { invite_only: boolean; code: string | null; valid: boolean; inviter: { username: string; global_name: string | null } | null };
+const siteName = (): string => (window as { GLOBAL_ENV?: { INSTANCE_NAME?: string } }).GLOBAL_ENV?.INSTANCE_NAME || "Gacord";
+
 type LayoutNode = ReturnType<typeof SettingsPlugin.buildEntry> & { fosscordInvites?: boolean };
 
 const ENTRY_KEY = "fosscord_invites_sidebar_item";
@@ -73,7 +75,7 @@ function SignupInvite() {
     if (!lookup || (!lookup.invite_only && !code.trim())) return null;
     const trimmed = code.trim();
     const status = !trimmed
-        ? "This instance is invite-only. Paste the code from your invite link."
+        ? `${siteName()} is invite-only. Paste the code from your invite link.`
         : !CODE.test(trimmed) || (lookup.code === trimmed && !lookup.valid)
           ? "This invite is invalid, expired or used up. Ask for a new invite link."
           : lookup.code === trimmed && lookup.inviter
@@ -169,7 +171,7 @@ function InvitesPage() {
             title="Invites"
             description={
                 overview.invite_only
-                    ? "This instance is invite-only. People can only sign up with an invite link from a member. Each person who joins uses one of your invites."
+                    ? `${siteName()} is invite-only. People can only sign up with an invite link from a member. Each person who joins uses one of your invites.`
                     : "Invite links show who brought each person in. Each person who joins uses one of your invites."
             }
         >

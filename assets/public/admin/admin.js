@@ -1269,7 +1269,7 @@ async function renderSettings(view) {
             </div>
             <form id="settings-form" class="stack">
                 <div class="settings-jump" aria-label="Settings shortcuts">
-                    <a href="#/settings" data-settings-target="settings-instance">Instance</a><a href="#/settings" data-settings-target="settings-branding">Branding</a
+                    <a href="#/settings" data-settings-target="settings-instance">Site</a><a href="#/settings" data-settings-target="settings-branding">Branding</a
                     ><a href="#/settings" data-settings-target="settings-registration">Registration</a
                     ><a href="#/settings" data-settings-target="settings-limits">Feature limits</a>
                 </div>
@@ -1783,7 +1783,7 @@ async function renderUsers(view) {
   const tab = (key, href, label) =>
     html`<a class="btn small ${current === key ? "primary" : ""}" href="${href}" ${current === key ? raw('aria-current="page"') : ""}>${label}</a>`;
   const tabs = html`<div class="row view-switch" role="navigation" aria-label="Users views">
-    ${tab("", "#/users", "Accounts")} ${tab("remote", "#/users/remote", "Other instances")} ${tab("ips", "#/users/ips", "IP addresses")} ${canSeeBans ? tab("bans", "#/users/bans", "IP bans") : ""}
+    ${tab("", "#/users", "Accounts")} ${tab("ips", "#/users/ips", "IP addresses")} ${canSeeBans ? tab("bans", "#/users/bans", "IP bans") : ""}
   </div>`;
   if (sub === "ips") return renderIps(view, tabs);
   if (sub === "bans") return renderIpBans(view, tabs);
@@ -6928,10 +6928,6 @@ async function renderGuilds(view) {
                         : "Every server hosted on this instance. Click one to edit, transfer or delete it."
                     }</p>
                 </div>
-            </div>
-            <div class="row view-switch" role="navigation" aria-label="Servers views">
-                <a class="btn small ${remote ? "" : "primary"}" href="#/guilds" ${remote ? "" : raw('aria-current="page"')}>Servers</a>
-                <a class="btn small ${remote ? "primary" : ""}" href="#/guilds/remote" ${remote ? raw('aria-current="page"') : ""}>Other instances</a>
             </div>
             <div class="row" style="margin-bottom:12px">
                 <label class="grow list-search"

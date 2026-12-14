@@ -23,7 +23,7 @@ export class FederationLimitsConfiguration {
 }
 
 export class FederationConfiguration {
-    enabled: boolean = true;
+    enabled: boolean = false;
     registry: FederationRegistryConfiguration = new FederationRegistryConfiguration();
     announce: boolean = true;
     announceStats: boolean = true;

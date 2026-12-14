@@ -347,7 +347,6 @@ async function renderAutomod(view) {
         <a class="btn small ghost" href="#automod-signup-scoring" data-jump>Signup scoring</a>
         <a class="btn small ghost" href="#automod-ip-caps" data-jump>Accounts per address</a>
         <a class="btn small ghost" href="#automod-login" data-jump>Sign-in</a>
-        <a class="btn small ghost" href="#automod-federation" data-jump>Federation</a>
       </div>
       <div class="stack">
         <div class="stats automod-stats">
@@ -860,7 +859,7 @@ async function renderAutomod(view) {
         <div class="form-actions"><button class="btn primary" type="submit">Save sign-in protection</button></div>
       </form>
 
-      <form class="card" id="automod-federation" aria-labelledby="automod-federation-title">
+      <form class="card" id="automod-federation" hidden aria-labelledby="automod-federation-title">
         <h2 id="automod-federation-title">Federation</h2>
         <p class="muted">
           Accounts from other instances go through the same rules here, and what automod does to them applies on this

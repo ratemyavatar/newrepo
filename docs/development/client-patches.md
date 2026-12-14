@@ -12,6 +12,7 @@ The test client is Discord's own web client, cached in `assets/cache` by `bun ru
 
 - checks out `commit` from `client/vencord.json` into `.vencord/src` (override with `VENCORD_DIR`),
 - applies the source fixes in `client/equicord-patches/*.patch`,
+- deletes every stock Equicord plugin except the `_api` and `_core` ones and the few they import, and hides Equicord's own settings section, so the client looks like stock Discord with no Equicord settings, plugins, themes or toolbox,
 - copies `client/plugins/*` into Equicord's `src/userplugins`,
 - installs dependencies with Equicord's own pnpm (falling back to `corepack pnpm` or `bunx pnpm`),
 - builds the web target and writes `assets/vencord/vencord.js`, `vencord.css` and the Monaco files for the QuickCSS editor.

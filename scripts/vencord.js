@@ -108,6 +108,54 @@ const copyPlugins = () => {
     return names;
 };
 
+const listFiles = (dir) =>
+    fs.existsSync(dir) && fs.statSync(dir).isDirectory() ? fs.readdirSync(dir).flatMap((name) => listFiles(path.join(dir, name))) : /\.[jt]sx?$/.test(dir) ? [dir] : [];
+
+const stripStock = () => {
+    const src = path.join(SOURCE, "src");
+    const entry = (dir, name) => path.join(src, dir, name);
+    const resolve = (dir, name) => [entry(dir, name), `${entry(dir, name)}.ts`, `${entry(dir, name)}.tsx`].find((x) => fs.existsSync(x));
+    const keep = new Set();
+    const queue = [
+        ...fs
+            .readdirSync(src)
+            .filter((name) => name !== "plugins" && name !== "equicordplugins")
+            .map((name) => path.join(src, name)),
+        ...["plugins", "equicordplugins"].flatMap((dir) =>
+            fs
+                .readdirSync(path.join(src, dir))
+                .filter((name) => name.startsWith("_"))
+                .map((name) => entry(dir, name)),
+        ),
+        PLUGINS,
+    ];
+    const seen = new Set();
+    while (queue.length) {
+        const target = queue.pop();
+        if (seen.has(target)) continue;
+        seen.add(target);
+        for (const file of listFiles(target))
+            for (const [, dir, name] of fs.readFileSync(file, "utf8").matchAll(/["']@(plugins|equicordplugins)\/([^"'/]+)/g)) {
+                const found = resolve(dir, name);
+                if (found && !keep.has(found)) {
+                    keep.add(found);
+                    queue.push(found);
+                }
+            }
+    }
+    for (const dir of ["plugins", "equicordplugins"])
+        for (const name of fs.readdirSync(path.join(src, dir))) {
+            const full = entry(dir, name);
+            if (name.startsWith("_") || name.endsWith(".d.ts") || keep.has(full)) continue;
+            fs.rmSync(full, { recursive: true, force: true });
+        }
+    const settings = path.join(SOURCE, "src", "plugins", "_core", "settings.tsx");
+    const source = fs.readFileSync(settings, "utf8");
+    const guard = "if (!Array.isArray(layout)) return layout;";
+    if (!source.includes(guard)) throw new Error("could not hide the Equicord settings section");
+    fs.writeFileSync(settings, source.replace(guard, `${guard}\n        if (layout) return layout;`));
+};
+
 const settingsKey = CONFIG.settingsKey ?? "VencordSettings";
 
 const seedDefaults = (defaults) => `(() => {
@@ -155,6 +203,7 @@ const writeOutput = (version) => {
     checkout();
     const pm = pnpm();
     install(pm);
+    stripStock();
     const plugins = copyPlugins();
     if (typecheck) {
         console.log(`[equicord] typechecking with ${plugins.length} fosscord plugins`);

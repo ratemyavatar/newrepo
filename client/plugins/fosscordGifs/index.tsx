@@ -43,9 +43,7 @@ function ProviderSettings() {
                 <option value="klipy">Klipy{providers.klipy?.available ? "" : " (setup needed)"}</option>
                 <option value="tenor">Tenor</option>
             </select>
-            {!providers.klipy?.available && (
-                <p style={{ color: "var(--text-muted)" }}>An instance administrator needs to configure a Klipy API key before Klipy searches are available.</p>
-            )}
+            {!providers.klipy?.available && <p style={{ color: "var(--text-muted)" }}>An administrator needs to configure a Klipy API key before Klipy searches are available.</p>}
         </SettingsSection>
     );
 }
