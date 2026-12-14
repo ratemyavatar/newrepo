@@ -14,7 +14,7 @@ router.get("/", route({ right: "OPERATOR", spacebarOnly: true, description: "Cus
     const where = status === "all" ? {} : { status: status as BadgeOrderStatus };
     const [orders, total] = await BadgeOrder.findAndCount({ where, order: { created_at: "DESC" }, take: limit, skip: offset });
     const counts = Object.fromEntries(await Promise.all(BADGE_ORDER_STATUSES.map(async (key) => [key, await BadgeOrder.count({ where: { status: key } })])));
-    res.json({ orders: await describeBadgeOrders(orders), total, counts, store: badgeStoreInfo() });
+    res.json({ orders: await describeBadgeOrders(orders), total, counts, store: await badgeStoreInfo() });
 });
 
 export default router;

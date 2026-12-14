@@ -8,7 +8,7 @@ const router = Router({ mergeParams: true });
 
 router.get("/", route({ description: "The custom badge store's payment details and your badge orders" }), async (req: Request, res: Response) => {
     const orders = await BadgeOrder.find({ where: { user_id: req.user_id }, order: { created_at: "DESC" }, take: 25 });
-    res.json({ store: badgeStoreInfo(), orders: await describeBadgeOrders(orders) });
+    res.json({ store: await badgeStoreInfo(), orders: await describeBadgeOrders(orders) });
 });
 
 router.post(

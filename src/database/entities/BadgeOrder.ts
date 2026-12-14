@@ -28,6 +28,9 @@ export class BadgeOrder extends BaseClassWithoutId {
     @Column({ type: "varchar" })
     amount_sol: string;
 
+    @Column({ type: "varchar", nullable: true })
+    amount_usd: string | null;
+
     @Column({ type: "varchar" })
     address: string;
 

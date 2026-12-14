@@ -20,7 +20,7 @@ Game Time, Game Variety and Streaming only count while **Activity-based personal
 
 ## Custom badges paid in SOL
 
-Anyone can buy their own badge from the **Custom Badge** tab in the Shop, next to Orbs Shop, or from **Buy a Custom Badge** in the account menu, above Switch Accounts. The window shows the Solana address and the amount with copy buttons. The buyer picks the badge text (up to 64 characters) and an image (PNG, JPG, GIF or WebP, up to 1 MB), pastes the transaction signature if they have it, and presses **I've Sent It**. Nothing is checked on the blockchain: the order waits for a person to confirm the payment.
+Anyone can buy their own badge from the **Custom Badge** tab in the Shop, next to Orbs Shop, or from **Buy a Custom Badge** in the account menu, above Switch Accounts. A badge costs $15. The window converts that to SOL at the live price and shows the amount and the Solana address with copy buttons. The buyer picks the badge text (up to 64 characters) and an image (PNG, JPG, GIF or WebP, up to 1 MB), pastes the transaction signature if they have it, and presses **I've Sent It**. Nothing is checked on the blockchain: the order waits for a person to confirm the payment.
 
 When an order comes in, the official account sends the reviewer a DM with the buyer, the badge text and image, the amount, a Solscan link to the transaction (or to the address when no signature was given) and a link to the admin panel. The reviewer checks the payment and opens **Badge orders** in the admin panel, which needs `OPERATOR`. **Payment received, approve** makes the badge and puts it on the buyer's profile right away. **Reject** doesn't. Either way the buyer gets a DM from the official account, with the reviewer's note if they wrote one. The same window lists the buyer's orders and where each one stands. A buyer can have at most 3 orders waiting at once.
 
@@ -28,7 +28,8 @@ When an order comes in, the official account sends the reviewer a DM with the bu
 | ------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------- |
 | `badgeStore.enabled`            | true                                           | Turns ordering on or off. Orders already made can still be reviewed. |
 | `badgeStore.solAddress`         | `7WcsYahvsTVy7oQ4aYuuN8gxsgsbRhGpMoPT9o2FtYfq` | The address buyers pay.                                              |
-| `badgeStore.priceSol`           | `0.1`                                          | The price in SOL, shown as is. Each order keeps the price it was made at. |
+| `badgeStore.priceUsd`          | `15`                                           | The price in US dollars. The window converts it to SOL at the live price. |
+| `badgeStore.fixedPriceSol`     | `null`                                         | A price in SOL to charge instead of converting `priceUsd`. |
 | `badgeStore.reviewerUsername`   | `t`                                            | Who gets the order DMs. Nobody gets one when no account has this username. |
 
 Orders are kept in the `badge_orders` table. An approved badge is an ordinary profile badge, so staff can edit or remove it under Profile badges like any other.
@@ -44,3 +45,9 @@ The tier icons are from [mezotv/discord-badges](https://github.com/mezotv/discor
 ## Hiding and ordering
 
 **Customize Your Badges** hides badges and changes their order. The settings are stored by directory badge id, so a badge keeps its place when it moves up a tier. Staff badges always show first and can't be hidden.
+
+### SOL price
+
+The SOL price comes from CoinGecko. When CoinGecko doesn't answer, it comes from Coinbase, then from Kraken. The server keeps a price for a minute. When none of the three answer, it keeps using the last price it got. When it has never had a price, the window says the price couldn't be fetched, and no orders can be placed.
+
+The amount is rounded up to 4 decimal places. An amount the window showed is accepted for 30 minutes. When an order comes in with an older amount, the server refuses it with the new amount, and the window reloads to show it. Each order records the SOL amount and the dollar price. The admin panel and the reviewer's DM show both.

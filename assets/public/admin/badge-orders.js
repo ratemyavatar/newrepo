@@ -61,7 +61,7 @@ async function renderBadgeOrders(view) {
                     (o) => html`<tr data-id="${o.id}">
                       <td><div class="ident">${badgeOrderIcon(o)}<strong>${o.description}</strong></div></td>
                       <td class="hide-sm"><div class="ident">${avatar(o.user)}<span>${userName(o.user)}</span></div></td>
-                      <td class="hide-sm num">${o.amount_sol} SOL</td>
+                      <td class="hide-sm num">${o.amount_sol} SOL${o.amount_usd ? ` ($${o.amount_usd})` : ""}</td>
                       <td class="hide-sm">${fmtDate(o.created_at)}</td>
                       <td><span class="badge ${badgeOrderStatus(o.status)[2]}">${badgeOrderStatus(o.status)[1]}</span></td>
                     </tr>`,
@@ -108,7 +108,7 @@ function openBadgeOrder(o, reload) {
         <div class="prop"><span class="prop-label">Status</span><span class="prop-value"><span class="badge ${statusTone}"><span class="dot"></span>${statusLabel}</span></span></div>
         <div class="prop"><span class="prop-label">Buyer</span><span class="prop-value"><span class="ident">${avatar(o.user)}<span>${userName(o.user)}</span></span></span></div>
         <div class="prop"><span class="prop-label">Badge</span><span class="prop-value"><span class="ident">${badgeOrderIcon(o, 32)}<span>${o.description}</span></span></span></div>
-        <div class="prop"><span class="prop-label">Amount</span><span class="prop-value">${o.amount_sol} SOL</span></div>
+        <div class="prop"><span class="prop-label">Amount</span><span class="prop-value">${o.amount_sol} SOL${o.amount_usd ? ` ($${o.amount_usd})` : ""}</span></div>
         <div class="prop"><span class="prop-label">Paid to</span><span class="prop-value"><code style="word-break:break-all">${o.address}</code></span></div>
         <div class="prop"><span class="prop-label">Transaction</span><span class="prop-value">${o.tx_signature ? html`<code style="word-break:break-all">${o.tx_signature}</code>` : html`<span class="muted">Not given</span>`}</span></div>
       </div>

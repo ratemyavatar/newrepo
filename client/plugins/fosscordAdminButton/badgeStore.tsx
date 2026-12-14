@@ -7,8 +7,8 @@ import { copyToClipboard } from "@utils/clipboard";
 import { RenderModalProps } from "@vencord/discord-types";
 import { Modal, openModal, RestAPI, showToast, TextInput, useEffect, useState } from "@webpack/common";
 
-type Store = { enabled: boolean; address: string; amount_sol: string; currency: string };
-type Order = { id: string; description: string; icon: string; amount_sol: string; status: "pending" | "approved" | "rejected"; created_at: string };
+type Store = { enabled: boolean; address: string; amount_sol: string | null; amount_usd: string | null; sol_usd: string | null; currency: string };
+type Order = { id: string; description: string; icon: string; amount_sol: string; amount_usd?: string | null; status: "pending" | "approved" | "rejected"; created_at: string };
 
 const MAX_ICON_BYTES = 1024 * 1024;
 const STATUS_LABEL: Record<Order["status"], string> = { pending: "Waiting for review", approved: "Approved", rejected: "Not approved" };
@@ -78,6 +78,7 @@ function BadgeStoreModal(props: RenderModalProps) {
     const load = () =>
         RestAPI.get({ url: "/users/@me/badge-orders" })
             .then((res: { body: { store: Store; orders: Order[] } }) => {
+                setLoadError(null);
                 setStore(res.body.store);
                 setOrders(res.body.orders);
             })
@@ -99,7 +100,7 @@ function BadgeStoreModal(props: RenderModalProps) {
         setError(null);
         setSubmitting(true);
         try {
-            await RestAPI.post({ url: "/users/@me/badge-orders", body: { description, icon_data: icon, tx_signature: signature.trim() || null } });
+            await RestAPI.post({ url: "/users/@me/badge-orders", body: { description, icon_data: icon, tx_signature: signature.trim() || null, amount_sol: store?.amount_sol } });
             setSent(true);
             setDescription("");
             setSignature("");
@@ -107,6 +108,7 @@ function BadgeStoreModal(props: RenderModalProps) {
             await load();
         } catch (err) {
             setError(errorText(err));
+            if ((err as { status?: number })?.status === 409) await load();
         } finally {
             setSubmitting(false);
         }
@@ -131,7 +133,11 @@ function BadgeStoreModal(props: RenderModalProps) {
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 {loadError && <Paragraph style={{ color: "var(--text-danger, #f23f43)" }}>{loadError}</Paragraph>}
                 {!store && !loadError && <Paragraph>Loading…</Paragraph>}
-                {store && !store.enabled && <Paragraph>Custom badges aren't for sale right now.</Paragraph>}
+                {store && !store.enabled && (
+                    <Paragraph>
+                        {store.amount_usd && !store.amount_sol ? "The SOL price couldn't be fetched right now. Try again in a minute." : "Custom badges aren't for sale right now."}
+                    </Paragraph>
+                )}
                 {store?.enabled && sent && (
                     <Card variant="success" defaultPadding className={Margins.bottom16}>
                         Thanks! Your order is in. Staff will check the payment and approve it, and you'll get a message from the official account when it's on your profile.
@@ -140,10 +146,16 @@ function BadgeStoreModal(props: RenderModalProps) {
                 {store?.enabled && !sent && (
                     <>
                         <Paragraph className={Margins.bottom16}>
-                            Send exactly <strong>{store.amount_sol} SOL</strong> to the address below, then fill in your badge and press I've Sent It. Staff approve the badge once
+                            {store.amount_usd && (
+                                <>
+                                    A custom badge costs <strong>${store.amount_usd}</strong>.{" "}
+                                </>
+                            )}
+                            Send exactly <strong>{store.amount_sol} SOL</strong>
+                            {store.sol_usd ? ` (1 SOL ≈ $${store.sol_usd})` : ""} to the address below, then fill in your badge and press I've Sent It. Staff approve the badge once
                             the payment arrives.
                         </Paragraph>
-                        <CopyRow label="Amount (SOL)" value={store.amount_sol} />
+                        <CopyRow label="Amount (SOL)" value={store.amount_sol ?? ""} />
                         <CopyRow label="Solana address" value={store.address} />
                         <Heading tag="h5" className={Margins.bottom8}>
                             Badge text

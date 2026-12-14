@@ -2,6 +2,7 @@ import { In } from "typeorm";
 import { HTTPError } from "lambert-server/HTTPError";
 import { Badge, BadgeOrder, BadgeOrderStatus, User } from "@spacebar/database";
 import { Config, emitEvent, handleFile, Snowflake } from "@spacebar/util";
+import { isRecentQuote, quoteSol } from "./solPrice";
 import { sendSystemDM } from "./systemAccounts";
 
 export const BADGE_ORDER_STATUSES: BadgeOrderStatus[] = ["pending", "approved", "rejected"];
@@ -11,9 +12,30 @@ const TX_SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{32,100}$/;
 
 const settings = () => Config.get().badgeStore;
 
-export const badgeStoreInfo = () => {
-    const { enabled, solAddress, priceSol } = settings();
-    return { enabled: enabled && !!solAddress, address: solAddress, amount_sol: priceSol, currency: "SOL" };
+const priceUsd = () => {
+    const usd = Number(settings().priceUsd);
+    return Number.isFinite(usd) && usd > 0 ? usd : null;
+};
+
+const fixedSol = () => {
+    const sol = settings().fixedPriceSol?.trim();
+    return sol && Number(sol) > 0 ? sol : null;
+};
+
+export const badgeStoreInfo = async () => {
+    const { enabled, solAddress } = settings();
+    const usd = priceUsd();
+    const fixed = fixedSol();
+    const quote = fixed ? null : usd ? await quoteSol(usd) : null;
+    const amount_sol = fixed ?? quote?.amount_sol ?? null;
+    return {
+        enabled: enabled && !!solAddress && !!amount_sol,
+        address: solAddress,
+        amount_sol,
+        amount_usd: fixed ? null : (usd?.toFixed(2) ?? null),
+        sol_usd: quote?.sol_usd ?? null,
+        currency: "SOL",
+    };
 };
 
 const pickUser = (user?: User | null) =>
@@ -29,6 +51,7 @@ export async function describeBadgeOrders(orders: BadgeOrder[]) {
         description: order.description,
         icon: order.icon,
         amount_sol: order.amount_sol,
+        amount_usd: order.amount_usd,
         address: order.address,
         tx_signature: order.tx_signature,
         status: order.status,
@@ -63,16 +86,30 @@ async function notifyReviewer(order: BadgeOrder, buyer: User, origin: string) {
         `**New custom badge order** from **${buyer.global_name || buyer.username}** (@${buyer.username}, \`${buyer.id}\`)`,
         `Badge text: ${order.description}`,
         `Badge image: ${iconUrl(order.icon)}`,
-        `Amount: **${order.amount_sol} SOL** to \`${order.address}\``,
+        `Amount: **${order.amount_sol} SOL**${order.amount_usd ? ` ($${order.amount_usd})` : ""} to \`${order.address}\``,
         order.tx_signature ? `Transaction: https://solscan.io/tx/${order.tx_signature}` : `Transaction: not given, check https://solscan.io/account/${order.address}`,
         `Once you've confirmed the payment, approve or reject it here: ${origin}/admin/#/badge-orders`,
     ].join("\n");
     await sendSystemDM("official", reviewer.id, { content });
 }
 
-export async function createBadgeOrder(user_id: string, body: { description?: unknown; icon_data?: unknown; tx_signature?: unknown }, origin: string) {
-    const info = badgeStoreInfo();
-    if (!info.enabled) throw new HTTPError("Custom badges aren't for sale right now", 403);
+export async function createBadgeOrder(user_id: string, body: { description?: unknown; icon_data?: unknown; tx_signature?: unknown; amount_sol?: unknown }, origin: string) {
+    const { enabled, solAddress } = settings();
+    if (!enabled || !solAddress) throw new HTTPError("Custom badges aren't for sale right now", 403);
+    const fixed = fixedSol();
+    const usd = fixed ? null : priceUsd();
+    const quoted = typeof body.amount_sol === "string" ? body.amount_sol : null;
+    let amount_sol = fixed;
+    if (!amount_sol) {
+        if (!usd) throw new HTTPError("Custom badges aren't for sale right now", 403);
+        if (quoted && isRecentQuote(quoted)) amount_sol = quoted;
+        else {
+            const quote = await quoteSol(usd);
+            if (!quote) throw new HTTPError("Couldn't get the SOL price right now, try again in a minute", 503);
+            if (quoted) throw new HTTPError(`The SOL price changed. The badge now costs ${quote.amount_sol} SOL, so check the amount and try again`, 409);
+            amount_sol = quote.amount_sol;
+        }
+    }
     const description = typeof body.description === "string" ? body.description.trim().replace(/\s+/g, " ") : "";
     if (!description || description.length > DESCRIPTION_LIMIT) throw new HTTPError(`description must be 1 to ${DESCRIPTION_LIMIT} characters`, 400);
     if (typeof body.icon_data !== "string" || !body.icon_data.startsWith("data:image/")) throw new HTTPError("icon_data must be a data: URI image", 400);
@@ -87,8 +124,9 @@ export async function createBadgeOrder(user_id: string, body: { description?: un
         user_id,
         description,
         icon,
-        amount_sol: info.amount_sol,
-        address: info.address,
+        amount_sol,
+        amount_usd: usd ? usd.toFixed(2) : null,
+        address: solAddress,
         tx_signature,
         status: "pending",
         created_at: new Date(),
