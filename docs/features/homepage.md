@@ -16,7 +16,7 @@ The homepage has the instance icon and name, a tagline, sign-up and sign-in butt
 
 ## Link previews
 
-The homepage and every `/invite/<code>` page carry Open Graph and Twitter Card tags, so other sites and chat apps show a card instead of a bare URL. The homepage card uses the instance name, `general.instanceDescription` and the app icon. An invite card names the server and the instance and shows the server's description or member count and its icon. An unknown or expired invite gets the homepage card, so the page doesn't reveal whether a code ever existed.
+The homepage and every `/invite/<code>` page carry Open Graph and Twitter Card tags, so other sites and chat apps show a card instead of a bare URL. The homepage card is Discord's own: `scripts/marketing.js` saves discord.com's title, description, 1200×630 image and theme colour to `assets/cache/marketing/card.json`, and the server swaps Discord for the instance name. `general.instanceDescription` replaces the description when it is set. Without the marketing cache the card falls back to the instance name and app icon. App pages such as `/login` send the same card to link preview crawlers. An invite card names the server and the instance and shows the server's description or member count and its icon. An unknown or expired invite gets the homepage card, so the page doesn't reveal whether a code ever existed.
 
 `/api/v9/oembed?url=<page>` answers oEmbed requests for pages on the same host.
 

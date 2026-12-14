@@ -333,6 +333,8 @@ export default function TestClient(app: Application) {
 
     app.get("/gift/:code", (req, res) => res.redirect(`/gifts/${encodeURIComponent(req.params.code)}`));
 
+    const LINK_PREVIEW_BOTS = /bot|crawler|spider|facebookexternalhit|embedly|slack|telegram|whatsapp|discord|twitter|preview|vkshare|skype|redditbot|bluesky/i;
+
     app.get("/{*splat}", (req, res, next) => {
         if (/^\/(api|cdn|attachments|avatars|icons|banners|emojis|stickers|imageproxy)\b/.test(req.path)) return next();
         const sourceChanged = DEVELOPMENT && stamp !== (stamp = sourceStamp());
@@ -350,6 +352,10 @@ export default function TestClient(app: Application) {
                     res.set("Content-Encoding", "gzip").send(zlib.gzipSync(body));
                 })
                 .catch(next);
+        if (LINK_PREVIEW_BOTS.test(req.get("user-agent") ?? "")) {
+            const body = page.html.replace("</head>", `    ${openGraphTags(requestOrigin(req), instancePage())}\n</head>`);
+            return void res.set("Cache-Control", "no-cache").type("html").send(body);
+        }
         res.set({ "Cache-Control": "no-cache", ETag: page.etag });
         res.vary("Accept-Encoding");
         res.type("html");

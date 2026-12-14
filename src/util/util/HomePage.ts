@@ -15,7 +15,7 @@ const marketingPage = (origin?: string) => {
     const stamp = fs.statSync(MARKETING_PAGE, { throwIfNoEntry: false })?.mtimeMs;
     if (stamp === undefined) return null;
     if (marketing?.stamp !== stamp) marketing = { stamp, html: fs.readFileSync(MARKETING_PAGE, "utf8") };
-    const head = `<title>${escapeHtml(instanceName())}</title>${origin ? openGraphTags(origin, instancePage()) : ""}`;
+    const head = `<title>${escapeHtml(instancePage().title)}</title>${origin ? openGraphTags(origin, instancePage()) : ""}`;
     return brandPage(marketing.html.replace("__OPEN_GRAPH__", head));
 };
 

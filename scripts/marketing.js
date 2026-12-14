@@ -189,6 +189,12 @@ const main = async () => {
     await fs.mkdir(FILES, { recursive: true });
     const html = await (await fetchOk(PAGE_URL)).text();
     const $ = cheerio.load(html);
+    const card = {
+        title: $("title").first().text().trim(),
+        description: $('meta[name="description"]').attr("content")?.trim() ?? "",
+        image: $('meta[property="og:image"]').attr("content") ?? null,
+        theme_color: $('meta[name="theme-color"]').attr("content") ?? null,
+    };
     strip($);
     const symbol = assetUrl("https://cdn.prod.website-files.com/6257adef93867e50d84d30e2/66e278299a53f5bf88615e90_Symbol.svg", PAGE_URL);
     await fs.writeFile(path.join(FILES, "symbol.svg"), Buffer.from(await (await fetchOk(symbol.href)).arrayBuffer()));
@@ -196,6 +202,13 @@ const main = async () => {
     await localizeAll($, PAGE_URL);
     $("head").append('<link rel="icon" href="/favicon.ico">__OPEN_GRAPH__');
     await fs.writeFile(path.join(OUTPUT, "index.html"), $.html());
+    if (card.image) {
+        const image = await fetchOk(assetUrl(card.image, PAGE_URL).href);
+        const extension = path.extname(new URL(card.image).pathname) || ".jpg";
+        await fs.writeFile(path.join(FILES, `og-image${extension}`), Buffer.from(await image.arrayBuffer()));
+        card.image = `${PUBLIC_PREFIX}og-image${extension}`;
+    }
+    await fs.writeFile(path.join(OUTPUT, "card.json"), JSON.stringify(card, null, 4));
     const saved = (await Promise.all(downloads.values())).filter(Boolean).length;
     console.log(`[marketing] saved the homepage and ${saved} of ${downloads.size} files to ${path.relative(process.cwd(), OUTPUT)}`);
 };
