@@ -430,7 +430,7 @@ export interface MessagePollVoteRemoveEvent extends Event {
     };
 }
 
-export const enum ReactionType {
+export enum ReactionType {
     normal = 0,
     burst = 1,
 }
@@ -1025,6 +1025,8 @@ export type EVENT =
     | "PRESENCE_UPDATE"
     | "TYPING_START"
     | "USER_UPDATE"
+    | "QUESTS_USER_STATUS_UPDATE"
+    | "VIRTUAL_CURRENCY_BALANCE_UPDATE"
     | "USER_DELETE"
     | "USER_CONNECTIONS_UPDATE"
     | "USER_REQUIRED_ACTION_UPDATE"

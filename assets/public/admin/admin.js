@@ -673,6 +673,7 @@ const TABS = {
   games: renderGames,
   store: renderStore,
   stickers: renderStickerPacks,
+  quests: renderQuests,
   announcements: renderAnnouncements,
   official: renderOfficialInbox,
   guilds: renderGuilds,
@@ -763,7 +764,7 @@ window.addEventListener("hashchange", route);
 let drawerReturnFocus;
 let drawerReturnSelector;
 let drawerScrollState;
-const DRAWER_ROW_KEYS = ["id", "ip", "ban", "invite", "pack", "role", "stickerPack"];
+const DRAWER_ROW_KEYS = ["id", "ip", "ban", "invite", "pack", "role", "stickerPack", "quest"];
 function openDrawer(title, content) {
   if (!$("#drawer").hidden && !closeDrawer()) return null;
   drawerReturnFocus = document.activeElement;
@@ -6471,6 +6472,269 @@ function openStoreItem(pack, item, refresh) {
 
 const STICKER_FORMATS = { 1: "PNG", 2: "APNG", 3: "Lottie", 4: "GIF" };
 const STICKER_FILE_TYPES = "image/png,image/apng,image/gif,image/webp,application/json,.json";
+
+/* ---------- quests ---------- */
+
+const questsState = { data: null };
+const APP_ORIGIN = APP_URL.replace(/\/app$/, "");
+const QUEST_TASKS = [
+  ["WATCH_VIDEO", "Watch a video"],
+  ["PLAY_ACTIVITY", "Play an activity"],
+];
+const QUEST_IMAGE_TYPES = "image/png,image/jpeg,image/webp,image/gif";
+const QUEST_VIDEO_TYPES = "video/mp4,video/webm";
+const QUEST_FILE_BYTES = 7 * 1024 * 1024;
+
+const questState = (quest) => {
+  const now = Date.now();
+  if (!quest.published) return html`<span class="badge">Draft</span>`;
+  if (new Date(quest.config.starts_at).getTime() > now) return html`<span class="badge warn">Scheduled</span>`;
+  if (new Date(quest.config.expires_at).getTime() <= now) return html`<span class="badge">Ended</span>`;
+  return html`<span class="badge ok">Live</span>`;
+};
+
+const questTask = (quest) => Object.values(quest.config.task_config_v2.tasks)[0];
+const questReward = (quest) => quest.config.rewards_config.rewards[0];
+const localInput = (iso) => {
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
+async function renderQuests(view) {
+  const data = (questsState.data = await api("/admin/quests"));
+  mount(
+    view,
+    html`
+      <div class="page-head">
+        <div>
+          <h1>Quests</h1>
+          <p class="muted">
+            Quests show on everyone’s Quests page and in the Quest bar above the account panel, in Discord’s own Quest UI. People accept a Quest, watch its video
+            or play its activity for as long as you set, then claim the reward: an item from the Shop, or Orbs. Drafts and scheduled Quests can be checked in the
+            app with Preview before they go live.
+          </p>
+        </div>
+        <button class="btn primary" id="new-quest" type="button">Create Quest</button>
+      </div>
+      ${
+        data.quests.length
+          ? html`<div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Quest</th>
+                    <th class="hide-sm">Task</th>
+                    <th class="hide-sm">Reward</th>
+                    <th>Runs</th>
+                    <th>Accepted</th>
+                    <th>Claimed</th>
+                    <th>State</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${data.quests.map((quest) => {
+                    const task = questTask(quest);
+                    const reward = questReward(quest);
+                    return html`<tr data-quest="${quest.id}">
+                      <td>
+                        <div class="ident">
+                          ${quest.asset_urls.game_tile ? html`<img class="sticker-thumb small" src="${quest.asset_urls.game_tile}" alt="" />` : ""}
+                          <div><strong>${quest.config.messages.quest_name}</strong><span class="muted">${quest.config.messages.game_title}</span></div>
+                        </div>
+                      </td>
+                      <td class="hide-sm">${QUEST_TASKS.find(([type]) => type === task.type)?.[1] ?? task.type}, ${task.target < 60 ? `${task.target} sec` : `${Math.round(task.target / 60)} min`}</td>
+                      <td class="hide-sm">${reward.messages.name}</td>
+                      <td>${fmtDay(quest.config.starts_at)} – ${fmtDay(quest.config.expires_at)}</td>
+                      <td>${fmtNumber(quest.stats.enrolled)}</td>
+                      <td>${fmtNumber(quest.stats.claimed)}</td>
+                      <td>${questState(quest)}</td>
+                    </tr>`;
+                  })}
+                </tbody>
+              </table>
+            </div>`
+          : emptyCard("No Quests yet. Create one and it shows up on everyone’s Quests page once it’s published.", "Create Quest")
+      }
+    `,
+  );
+  const refresh = () => renderQuests(view);
+  $("#new-quest").addEventListener("click", () => openQuest(null, refresh));
+  $("[data-empty-action]", view)?.addEventListener("click", () => openQuest(null, refresh));
+  for (const row of $$("tr[data-quest]", view)) onRowOpen(row, () => openQuest(row.dataset.quest, refresh));
+}
+
+const questFileField = (name, label, hint, accept, url, video = false) => html`<label
+  >${label}<span class="hint">${hint}</span>
+  ${url ? (video ? html`<video class="quest-asset" src="${url}" muted controls></video>` : html`<img class="quest-asset" src="${url}" alt="" />`) : ""}
+  <input name="${name}" type="file" accept="${accept}"
+/></label>`;
+
+async function openQuest(questId, refresh) {
+  const quest = questId ? questsState.data.quests.find((entry) => entry.id === questId) : null;
+  if (questId && !quest) return;
+  const config = quest?.config;
+  const task = quest ? questTask(quest) : null;
+  const reward = quest ? questReward(quest) : null;
+  const now = new Date();
+  const body = openDrawer(
+    quest ? config.messages.quest_name : "Create Quest",
+    html`
+      <form id="quest-form" class="stack">
+        <h3 style="margin:0">Messages</h3>
+        <label>Quest name<input name="quest_name" required maxlength="100" value="${config?.messages.quest_name ?? ""}" placeholder="Watch the launch trailer" /></label>
+        <label>Game title<input name="game_title" required maxlength="100" value="${config?.messages.game_title ?? ""}" /></label>
+        <label>Game publisher<input name="game_publisher" required maxlength="100" value="${config?.messages.game_publisher ?? ""}" /></label>
+        <div class="row" style="gap:12px">
+          <label style="flex:1">Starts<input name="starts_at" type="datetime-local" required value="${localInput(config?.starts_at ?? now)}" /></label>
+          <label style="flex:1"
+            >Ends<input name="expires_at" type="datetime-local" required value="${localInput(config?.expires_at ?? new Date(now.getTime() + 7 * 86400000))}"
+          /></label>
+        </div>
+        <div class="row" style="gap:12px">
+          <label style="flex:1">Primary colour<input name="primary_color" type="color" value="${config?.colors.primary ?? "#5865F2"}" /></label>
+          <label style="flex:1">Secondary colour<input name="secondary_color" type="color" value="${config?.colors.secondary ?? "#3C45A5"}" /></label>
+        </div>
+
+        <h3 style="margin:8px 0 0">Task</h3>
+        <label>Task<select name="task_type">${options(QUEST_TASKS, task?.type ?? "WATCH_VIDEO")}</select></label>
+        <label
+          >Minutes<span class="hint">How long people watch or play before they can claim the reward.</span
+          ><input name="target_minutes" type="number" min="0.1" max="1440" step="0.1" required value="${task ? task.target / 60 : 2}"
+        /></label>
+        <div data-task="WATCH_VIDEO" class="stack">
+          ${questFileField("video", "Video", "MP4 or WebM, up to 7 MB.", QUEST_VIDEO_TYPES, quest?.asset_urls.video, true)}
+          <label>Video title<input name="video_title" maxlength="100" value="${task?.messages?.video_title ?? ""}" /></label>
+        </div>
+        <div data-task="PLAY_ACTIVITY" class="stack">
+          <label
+            >Activity application ID<span class="hint">The activity people launch in a voice channel. Its time counts while it runs.</span
+            ><input name="application_id" inputmode="numeric" value="${task?.applications?.[0]?.id ?? ""}"
+          /></label>
+        </div>
+
+        <h3 style="margin:8px 0 0">Reward</h3>
+        <label
+          >Reward<select name="reward_type">
+            ${options(
+              [
+                ["collectible", "An item from the Shop"],
+                ["orbs", "Orbs"],
+              ],
+              reward?.type === 4 ? "orbs" : "collectible",
+            )}
+          </select></label
+        >
+        <label data-reward="collectible"
+          >Shop item<span class="hint">Search the Shop by name.</span><input name="reward_sku_id" list="quest-reward-items" value="${reward?.type === 3 ? reward.sku_id : ""}" /><datalist
+            id="quest-reward-items"
+          ></datalist
+        ></label>
+        <label data-reward="orbs">Orbs<input name="orb_quantity" type="number" min="1" max="100000" value="${reward?.orb_quantity ?? 700}" /></label>
+
+        <h3 style="margin:8px 0 0">Assets</h3>
+        ${questFileField("hero", "Hero", "The banner on the Quest card, about 1320×330.", QUEST_IMAGE_TYPES, quest?.asset_urls.hero)}
+        ${questFileField("quest_bar_hero", "Quest bar hero", "Optional. Shown in the Quest bar; the hero is used when this is empty.", QUEST_IMAGE_TYPES, quest?.asset_urls.quest_bar_hero)}
+        ${questFileField("game_tile", "Game tile", "A square icon, about 256×256.", QUEST_IMAGE_TYPES, quest?.asset_urls.game_tile)}
+        ${questFileField("logotype", "Logotype", "The game’s logo on a transparent background.", QUEST_IMAGE_TYPES, quest?.asset_urls.logotype)}
+
+        <h3 style="margin:8px 0 0">Button</h3>
+        <label>Button label<input name="cta_label" maxlength="40" value="${config?.cta_config.button_label ?? "Learn More"}" /></label>
+        <label
+          >Button link<span class="hint">Optional. Where the button after the task takes people.</span
+          ><input name="cta_link" type="url" value="${config?.cta_config.link?.startsWith("http") ? config.cta_config.link : ""}"
+        /></label>
+
+        <label class="toggle"
+          ><input name="published" type="checkbox" ${quest?.published ? raw("checked") : ""} /><span
+            >Published<span class="hint">People see the Quest between its start and end once it’s published.</span></span
+          ></label
+        >
+        ${
+          quest
+            ? html`<p class="muted" style="margin:0">
+                ${plural(quest.stats.enrolled, "person")} accepted, ${fmtNumber(quest.stats.completed)} finished and ${fmtNumber(quest.stats.claimed)} claimed the reward.
+              </p>`
+            : ""
+        }
+        <div class="form-actions">
+          ${quest ? html`<button class="btn danger" id="quest-delete" type="button" style="margin-right:auto">Delete</button>` : ""}
+          ${quest ? html`<a class="btn" href="${APP_ORIGIN}/quest-preview/${quest.id}" target="_blank" rel="noopener">Preview in app</a>` : ""}
+          <button class="btn primary" type="submit">${quest ? "Save Quest" : "Create Quest"}</button>
+        </div>
+      </form>
+    `,
+  );
+  if (!body) return;
+  const form = $("#quest-form", body);
+  const sync = () => {
+    for (const el of $$("[data-task]", form)) el.hidden = el.dataset.task !== form.task_type.value;
+    for (const el of $$("[data-reward]", form)) el.hidden = el.dataset.reward !== form.reward_type.value;
+  };
+  form.task_type.addEventListener("change", sync);
+  form.reward_type.addEventListener("change", sync);
+  sync();
+  getProfileCatalog()
+    .then(({ items }) => {
+      const list = $("#quest-reward-items", form);
+      if (!list) return;
+      for (const item of items) {
+        const option = document.createElement("option");
+        option.value = item.sku_id;
+        option.label = `${item.name} · ${item.pack}`;
+        list.append(option);
+      }
+    })
+    .catch(() => {});
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      quest_name: form.quest_name.value,
+      game_title: form.game_title.value,
+      game_publisher: form.game_publisher.value,
+      starts_at: new Date(form.starts_at.value).toISOString(),
+      expires_at: new Date(form.expires_at.value).toISOString(),
+      primary_color: form.primary_color.value,
+      secondary_color: form.secondary_color.value,
+      task_type: form.task_type.value,
+      target_seconds: Math.round(Number(form.target_minutes.value) * 60),
+      video_title: form.video_title.value || form.quest_name.value,
+      application_id: form.application_id.value.trim(),
+      reward_type: form.reward_type.value,
+      reward_sku_id: form.reward_sku_id.value.trim(),
+      orb_quantity: Number(form.orb_quantity.value),
+      cta_label: form.cta_label.value,
+      cta_link: form.cta_link.value.trim(),
+      published: form.published.checked,
+    };
+    for (const name of ["video", "hero", "quest_bar_hero", "game_tile", "logotype"]) {
+      const file = form[name].files?.[0];
+      if (!file) continue;
+      if (file.size > QUEST_FILE_BYTES) {
+        toast(`${file.name} is over 7 MB.`, "error");
+        return;
+      }
+      payload[name] = await readAsDataUrl(file);
+    }
+    const saved = await act(
+      $("button[type=submit]", form),
+      () => (quest ? api(`/admin/quests/${quest.id}`, { method: "PATCH", body: payload }) : api("/admin/quests", { method: "POST", body: payload })),
+      quest ? "Quest saved" : "Quest created",
+    );
+    if (!saved) return;
+    await refresh();
+    if (body.isConnected && !$("#drawer").hidden) openQuest(saved.id, refresh);
+  });
+  $("#quest-delete", body)?.addEventListener("click", async (e) => {
+    if (!(await confirmDialog({ title: `Delete "${config.messages.quest_name}"?`, message: "It leaves the Quests page and unfinished progress on it is deleted. Rewards people already claimed, Orbs included, stay theirs.", confirm: "Delete Quest" })))
+      return;
+    const done = await act(e.currentTarget, () => api(`/admin/quests/${quest.id}`, { method: "DELETE" }), "Quest deleted");
+    if (done !== undefined) {
+      closeDrawer();
+      refresh();
+    }
+  });
+}
 
 const stickersState = { data: null };
 

@@ -21,6 +21,8 @@ export * from "./handlers/UserMessage";
 export * from "./handlers/ScheduledMessages";
 export * from "./utility/profile";
 export * from "./utility/collectiblePurchases";
+export * from "./utility/quests";
+export * from "./utility/questAdmin";
 export * from "./utility/emailChange";
 export * from "./utility/pomelo";
 export * from "./utility/StickerPacks";

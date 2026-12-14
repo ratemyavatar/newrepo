@@ -7,7 +7,7 @@ Each feature has one of four marks:
 - **working**: checked against a running instance, either with exact API requests or by driving the real client in Brave.
 - **partial**: the core works, and the note says what is missing.
 - **not started**: the client has the feature and nothing on the server answers it.
-- **excluded**: left out on purpose by owner policy (no Quests, ads, promotions, upsells or paid tiers; all feature entitlements and boost level 3 are free for everyone).
+- **excluded**: left out on purpose by owner policy (no ads, promotions, upsells or paid tiers; all feature entitlements and boost level 3 are free for everyone).
 
 `scripts/dev/parity-probe.mjs` repeats the API side of these checks. Run it against a seeded dev server with `PORT=<port> bun scripts/dev/parity-probe.mjs`, or pass a word to run only the checks whose name contains it. The GitHub connection check is skipped when no provider is configured.
 

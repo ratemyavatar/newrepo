@@ -126,6 +126,10 @@ Feature entitlements retain Discord's internal `premium_type` fields for compati
 
 The native Profiles color section includes **Show profile gradient**. Turning it off sets pending theme colors to `null`; turning it back on restores the pair chosen during that editing session. The native **Save Changes** button persists both settings. The toggle controls your global profile. Server profile colors keep their existing inheritance behavior.
 
+### Quest assets
+
+The client builds Quest image and video URLs on `https://cdn.discordapp.com/`, or on `/_cdn_storage/` when it runs on localhost. `FosscordCore` points that base at `GLOBAL_ENV.CDN_HOST`, so Quests made in the admin panel load their art from this server's CDN. See [quests.md](../features/quests.md).
+
 ## Client scripts
 
 `55-simple-signup.js` also solves Cap for sign-in and password reset against the challenge endpoint `GET /api/v9/auth/captcha` lists for that flow in `endpoints`, see [signup.md](../features/signup.md). The signup form's Invite code field comes from the FosscordInvites plugin, which patches the same register module as FosscordCap and FosscordPride, see [invites.md](../features/invites.md).

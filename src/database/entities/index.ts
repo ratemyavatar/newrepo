@@ -88,3 +88,5 @@ export * from "./StaffRole";
 export * from "./DiscoveryTerm";
 export * from "./PremiumSubscription";
 export * from "./PremiumGuildSlot";
+export * from "./Quest";
+export * from "./QuestUserStatus";

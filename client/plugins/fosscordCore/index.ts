@@ -43,6 +43,13 @@ export default definePlugin({
             },
         },
         {
+            find: '/_cdn_storage/`:"https://cdn.discordapp.com/"',
+            replacement: {
+                match: /return \i\|\|\i\?`\$\{\i\}\/_cdn_storage\/`:"https:\/\/cdn\.discordapp\.com\/"/,
+                replace: "return `${location.protocol}//${window.GLOBAL_ENV?.CDN_HOST||location.host}/`",
+            },
+        },
+        {
             find: "https://cdn.discordapp.com/assets/krisp_browser_models/",
             replacement: {
                 match: /https:\/\/cdn\.discordapp\.com\/assets\/krisp_browser_models\//g,
