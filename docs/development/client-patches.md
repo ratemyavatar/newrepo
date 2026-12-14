@@ -122,7 +122,7 @@ The client's `DEFAULT_AVATARS` point at `/embed/avatars/0.png` to `5.png` on thi
 
 ### Free features and profile gradients
 
-Feature entitlements retain Discord's internal `premium_type` fields for compatibility. Profiles omit subscription tenure and subscription badges, and the admin user editor has no subscription selector. Staff badges and pride badges stay visible.
+Feature entitlements retain Discord's internal `premium_type` fields for compatibility. Profiles show Discord's Nitro and booster badges, see [badges.md](../features/badges.md). Staff badges and pride badges stay visible.
 
 The native Profiles color section includes **Show profile gradient**. Turning it off sets pending theme colors to `null`; turning it back on restores the pair chosen during that editing session. The native **Save Changes** button persists both settings. The toggle controls your global profile. Server profile colors keep their existing inheritance behavior.
 

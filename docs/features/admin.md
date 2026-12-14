@@ -64,7 +64,7 @@ The Overview page shows counts of accounts, servers, messages, people online and
 
 ## Users
 
-The Users page has tabs for local accounts, accounts from other instances, IP addresses and IP bans, and can filter to suspended accounts, accounts waiting for approval and accounts with a join reason. The user drawer edits the account, its profile and cosmetics, rights, standing, violations, sessions, two-factor authentication, staff roles and invites, and each field needs the right listed above for it. The dashboard never shows password hashes, tokens, two-factor secrets, encryption keys or recovery codes.
+The Users page has tabs for local accounts, accounts from other instances, IP addresses and IP bans, and can filter to suspended accounts, accounts waiting for approval and accounts with a join reason. The user drawer edits the account, its profile and cosmetics, rights, standing, violations, sessions, two-factor authentication, staff roles and invites, and each field needs the right listed above for it. With `MANAGE_USERS` it also sets the account's Nitro tier, when its Nitro started and when the account was made. Nitro given there is a real free subscription with its 2 Server Boosts, and the dates are the ones shown on the profile, so they set the Nitro and Account Age badge tiers. The dashboard never shows password hashes, tokens, two-factor secrets, encryption keys or recovery codes.
 
 ### Removing spam accounts
 

@@ -1,5 +1,5 @@
 import { In } from "typeorm";
-import { effectivePremiumSince, Snowflake } from "@spacebar/util";
+import { effectivePremiumSince, Snowflake, storedPremiumSince } from "@spacebar/util";
 import { PremiumSubscription, User } from "@spacebar/database";
 import { BOOST_PLAN_IDS, syncBoostSlots } from "./guildBoosts";
 
@@ -208,6 +208,32 @@ export async function startSubscription(user_id: string, plan_id: string) {
     await sub.save();
     await syncPremium(user_id);
     return sub;
+}
+
+export async function setPremiumTier(user_id: string, premium_type: number) {
+    if (premium_type) {
+        const plan = PREMIUM_PLANS.find((item) => item.premium_type === premium_type && item.interval === MONTH && item.interval_count === 1);
+        if (!plan) throw new Error(`No monthly plan for premium type ${premium_type}`);
+        await startSubscription(user_id, plan.id);
+        return;
+    }
+    const now = new Date();
+    const live = await PremiumSubscription.find({ where: { user_id, status: In([SUBSCRIPTION_STATUS.ACTIVE, SUBSCRIPTION_STATUS.CANCELED]) } });
+    for (const sub of live.filter((item) => findPlan(item.plan_id)?.premium_type)) {
+        sub.status = SUBSCRIPTION_STATUS.ENDED;
+        sub.canceled_at = sub.canceled_at ?? now;
+        sub.current_period_end = now;
+        await sub.save();
+    }
+    await syncPremium(user_id);
+    await User.update({ id: user_id }, { premium_type: 0, premium: false, premium_since: null as unknown as Date });
+}
+
+export async function setPremiumSince(user_id: string, shown: Date) {
+    const user = await User.findOne({ where: { id: user_id }, select: { id: true, premium_type: true } });
+    if (!user?.premium_type) return;
+    await User.update({ id: user_id }, { premium_since: storedPremiumSince(shown) });
+    await syncPremium(user_id);
 }
 
 const TENURE_STEPS = [72, 60, 36, 24, 12, 6, 3, 1];

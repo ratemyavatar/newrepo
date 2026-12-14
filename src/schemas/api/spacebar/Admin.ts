@@ -325,6 +325,16 @@ export interface AdminUserUpdateSchema {
      */
     premium_type?: number;
     /**
+     * When their Nitro started, as people see it on their profile
+     * @format date-time
+     */
+    premium_since?: string;
+    /**
+     * When the account was made
+     * @format date-time
+     */
+    created_at?: string;
+    /**
      * Leave the premium badge off their profile without touching their premium itself
      */
     hide_premium_badge?: boolean;

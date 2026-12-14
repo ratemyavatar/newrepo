@@ -534,6 +534,14 @@ const impactBadge = (incident) =>
               >${IMPACTS.find(([k]) => k === incident.impact)?.[1] ?? incident.impact} impact</span
           >`;
 
+const NITRO_TIERS = [
+  [0, "No Nitro"],
+  [3, "Nitro Basic"],
+  [1, "Nitro Classic"],
+  [2, "Nitro"],
+];
+const dateInput = (value) => (value ? new Date(value).toISOString().slice(0, 10) : "");
+
 const options = (list, selected) =>
   list.map(
     ([value, label]) =>
@@ -2589,7 +2597,7 @@ function userInfoCard(u) {
       ${latestIp ? field("Last IP", html`<span class="zen-loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z" /></svg><code>${latestIp}</code></span>`) : ""}
       ${u.federated_instance ? field("Home instance", u.federated_instance) : field("Email", u.email ? html`<span>${u.email}${u.verified ? html` <span class="zen-verified">(verified)</span>` : html` <span class="zen-unverified">(unverified)</span>`}</span>` : html`<span class="muted">None</span>`)}
       ${field("Usage Statistics", `${plural(u.session_count ?? 0, "session")}, ${plural(u.guilds?.length ?? 0, "server")}`)}
-      ${field("Nitro", u.premium_type ? `Tier ${u.premium_type}${u.premium_since ? ` since ${fmtDay(u.premium_since)}` : ""}` : "No")}
+      ${field("Nitro", u.premium_type ? `${NITRO_TIERS.find(([tier]) => tier === u.premium_type)?.[1] ?? `Tier ${u.premium_type}`}${u.premium_since ? ` since ${fmtDay(u.premium_since)}` : ""}` : "No")}
       ${field("User Flags", flags.length ? html`<span class="zen-chips">${flags.map((name) => html`<span class="zen-chip">${name}</span>`)}</span>` : html`<span class="muted">None</span>`)}
       ${field("Smite Labels", labels.length ? html`<span class="zen-chips">${labels.map((name) => html`<span class="zen-chip smite">${name}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></span>`)}</span>` : html`<span class="muted">None</span>`)}
   </details>`;
@@ -2919,6 +2927,15 @@ async function openUser(id, reload) {
                     ${cosmeticField(3, "profile_frame_sku_id", "Profile frame", cosmeticOf(3))}
                 </div>
                 <div class="stack">
+                    <h3>Nitro &amp; account age</h3>
+                    <div class="form-grid">
+                        <label>Nitro<select name="premium_type">${options(NITRO_TIERS, u.premium_type ?? 0)}</select></label>
+                        <label>Subscriber since<input type="date" name="premium_since" value="${dateInput(u.premium_since)}" max="${dateInput(Date.now())}" /></label>
+                        <label>Account created<input type="date" name="created_at" value="${dateInput(u.created_at)}" max="${dateInput(Date.now())}" required /></label>
+                    </div>
+                    <span class="hint muted">Nitro is given as a real subscription, so it comes with its 2 Server Boosts. The dates set the Nitro, Account Age badges and their tiers.</span>
+                </div>
+                <div class="stack">
                     <h3>Name tag</h3>
                     <div class="row">
                         <select name="tag" class="grow" style="max-width:260px">
@@ -3175,6 +3192,14 @@ async function openUser(id, reload) {
       bio: form.bio.value,
       tag: form.tag.value,
     });
+    if (access.manage_users) {
+      const tier = Number(form.premium_type.value);
+      if (tier !== (u.premium_type ?? 0)) patch.premium_type = tier;
+      if (tier && form.premium_since.value && form.premium_since.value !== dateInput(u.premium_since))
+        patch.premium_since = new Date(`${form.premium_since.value}T12:00:00Z`).toISOString();
+      if (form.created_at.value && form.created_at.value !== dateInput(u.created_at))
+        patch.created_at = new Date(`${form.created_at.value}T12:00:00Z`).toISOString();
+    }
     // keep the order badges were originally given in, appending new ones
     if (access.manage_users) {
     for (const field of ["avatar_decoration_sku_id", "nameplate_sku_id"]) {

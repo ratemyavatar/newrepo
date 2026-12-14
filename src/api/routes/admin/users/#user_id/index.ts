@@ -3,7 +3,8 @@ import { Request, Response, Router } from "express";
 import { HTTPError } from "lambert-server/HTTPError";
 import { route } from "@spacebar/api/middlewares";
 import { Badge, FederatedObject, Guild, InstanceBan, Member, Session, User } from "@spacebar/database";
-import { broadcastUserUpdate, Collectibles, CollectibleItemType, emitEvent, emitRequiredAction, handleFile, Rights, UserUpdateEvent } from "@spacebar/util";
+import { broadcastUserUpdate, Collectibles, CollectibleItemType, effectivePremiumSince, emitEvent, emitRequiredAction, handleFile, Rights, UserUpdateEvent } from "@spacebar/util";
+import { setPremiumSince, setPremiumTier } from "@spacebar/api/util/utility/premium";
 import type { RightString } from "@spacebar/util";
 import { AccountStandingState, AdminUserUpdateSchema, PrivateUserProjection } from "@spacebar/schemas";
 import { In, Not } from "typeorm";
@@ -99,7 +100,7 @@ router.get(
         res.json({
             ...pickAdminUser(user),
             bio: user.bio,
-            premium_since: user.premium_since ?? null,
+            premium_since: user.premium_type ? (effectivePremiumSince(user.premium_since)?.toISOString() ?? null) : null,
             pronouns: user.pronouns ?? "",
             banner: user.banner ?? null,
             accent_color: user.accent_color ?? null,
@@ -256,11 +257,13 @@ router.patch(
         }
         if (body.join_status !== undefined) set("join_status", body.join_status);
         if (body.verified !== undefined) set("verified", body.verified);
-        if (body.premium_type !== undefined) {
-            if (body.premium_type > 0 && !user.premium_type) set("premium_since", new Date());
-            set("premium_type", body.premium_type);
-            set("premium", body.premium_type > 0);
-        }
+        const dateField = (value: string, name: string) => {
+            const at = new Date(value);
+            if (Number.isNaN(at.getTime()) || at.getTime() > Date.now() || at.getTime() < Date.UTC(2015, 0, 1)) throw new HTTPError(`Choose a ${name} between 2015 and today`, 400);
+            return at;
+        };
+        const premiumSince = body.premium_since !== undefined ? dateField(body.premium_since, "Nitro start date") : null;
+        if (body.created_at !== undefined) set("created_at", dateField(body.created_at, "creation date"));
 
         if (body.rights !== undefined) {
             await syncStaffBadge(user, hadAdminAccess);
@@ -268,6 +271,11 @@ router.patch(
         }
 
         if (changed.size) await User.update({ id: user.id }, Object.fromEntries([...changed].map((key) => [key, user[key] ?? null])));
+        if (body.premium_type !== undefined && body.premium_type !== user.premium_type) {
+            if (![0, 1, 2, 3].includes(body.premium_type)) throw new HTTPError("Choose a Nitro tier", 400);
+            await setPremiumTier(user.id, body.premium_type);
+        }
+        if (premiumSince) await setPremiumSince(user.id, premiumSince);
 
         if (
             user.disabled ||

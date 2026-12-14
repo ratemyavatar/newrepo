@@ -11644,6 +11644,16 @@
                 "maximum": 3,
                 "type": "integer"
             },
+            "premium_since": {
+                "description": "When their Nitro started, as people see it on their profile",
+                "format": "date-time",
+                "type": "string"
+            },
+            "created_at": {
+                "description": "When the account was made",
+                "format": "date-time",
+                "type": "string"
+            },
             "hide_premium_badge": {
                 "description": "Leave the premium badge off their profile without touching their premium itself",
                 "type": "boolean"
