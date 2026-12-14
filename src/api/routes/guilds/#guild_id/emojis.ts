@@ -1,8 +1,20 @@
 import { Request, Response, Router } from "express";
 import { HTTPError } from "lambert-server/HTTPError";
 import { route } from "@spacebar/api/middlewares";
-import { AuditLog, Emoji, Member } from "@spacebar/database";
-import { Config, DiscordApiErrors, FieldErrors, GuildEmojisUpdateEvent, Snowflake, deleteFile, emitEvent, handleFile } from "@spacebar/util";
+import { AuditLog, Emoji, Guild, Member } from "@spacebar/database";
+import {
+    BASE_EMOJI_SLOTS,
+    Config,
+    GUILD_BOOST_TIERS,
+    guildBoostTier,
+    DiscordApiErrors,
+    FieldErrors,
+    GuildEmojisUpdateEvent,
+    Snowflake,
+    deleteFile,
+    emitEvent,
+    handleFile,
+} from "@spacebar/util";
 import { AuditLogEvents, EmojiCreateSchema, EmojiModifySchema } from "@spacebar/schemas";
 
 const router = Router({ mergeParams: true });
@@ -111,7 +123,8 @@ router.post(
         const emoji_count = await Emoji.count({
             where: { guild_id: guild_id },
         });
-        const { maxEmojis } = Config.get().limits.guild;
+        const guild = await Guild.findOneOrFail({ where: { id: guild_id }, select: { id: true, premium_subscription_count: true } });
+        const maxEmojis = Math.min(Config.get().limits.guild.maxEmojis, BASE_EMOJI_SLOTS + GUILD_BOOST_TIERS[guildBoostTier(guild.premium_subscription_count ?? 0)].emoji);
 
         if (emoji_count >= maxEmojis) throw DiscordApiErrors.MAXIMUM_NUMBER_OF_EMOJIS_REACHED.withParams(maxEmojis);
         const name = normalizeName(body.name ?? "emoji")!;

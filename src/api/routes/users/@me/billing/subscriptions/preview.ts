@@ -5,8 +5,8 @@ import { invoicePreview } from "@spacebar/api/util/utility/premiumInvoice";
 const router: Router = Router({ mergeParams: true });
 
 router.post("/", route({}), (req: Request, res: Response) => {
-    const body = req.body as { items?: { plan_id?: string }[] };
-    res.json(invoicePreview(body.items?.[0]?.plan_id ?? ""));
+    const body = req.body as { items?: { plan_id?: string; quantity?: number }[] };
+    res.json(invoicePreview(body.items ?? []));
 });
 
 export default router;

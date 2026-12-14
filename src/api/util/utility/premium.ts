@@ -1,6 +1,7 @@
 import { In } from "typeorm";
 import { effectivePremiumSince, Snowflake } from "@spacebar/util";
 import { PremiumSubscription, User } from "@spacebar/database";
+import { BOOST_PLAN_IDS, syncBoostSlots } from "./guildBoosts";
 
 export const SUBSCRIPTION_STATUS = { ACTIVE: 1, CANCELED: 3, ENDED: 4 } as const;
 export const FREE_PAYMENT_SOURCE_ID = "1000000000000000001";
@@ -82,6 +83,35 @@ export const addPeriod = (from: Date, plan: PremiumPlan) => {
     return next;
 };
 
+export const isBoostPlan = (plan_id: string) => BOOST_PLAN_IDS.includes(plan_id);
+
+const subscriptionItems = (sub: PremiumSubscription) => {
+    if (isBoostPlan(sub.plan_id)) return [{ id: sub.id, plan_id: sub.plan_id, quantity: sub.boost_quantity }];
+    const items = [{ id: sub.id, plan_id: sub.plan_id, quantity: 1 }];
+    if (sub.boost_quantity > 0) items.push({ id: `${sub.id}1`, plan_id: BOOST_PLAN_IDS[findPlan(sub.plan_id)?.interval === YEAR ? 1 : 0], quantity: sub.boost_quantity });
+    return items;
+};
+
+export async function startBoostSubscription(user_id: string, plan_id: string, quantity: number) {
+    const plan = findPlan(plan_id);
+    if (!plan || !isBoostPlan(plan_id)) return null;
+    const now = new Date();
+    const sub = PremiumSubscription.create({
+        id: Snowflake.generate(),
+        user_id,
+        plan_id,
+        status: SUBSCRIPTION_STATUS.ACTIVE,
+        boost_quantity: quantity,
+        created_at: now,
+        current_period_start: now,
+        current_period_end: addPeriod(now, plan),
+        canceled_at: null,
+    });
+    await sub.save();
+    await syncPremium(user_id);
+    return sub;
+}
+
 export const subscriptionResponse = (sub: PremiumSubscription) => ({
     id: sub.id,
     type: 1,
@@ -95,7 +125,7 @@ export const subscriptionResponse = (sub: PremiumSubscription) => ({
     payment_gateway_plan_id: sub.plan_id,
     payment_gateway_subscription_id: null,
     plan_id: sub.plan_id,
-    items: [{ id: sub.id, plan_id: sub.plan_id, quantity: 1 }],
+    items: subscriptionItems(sub),
     renewal_mutations: null,
     currency: "usd",
     price: 0,
@@ -113,9 +143,14 @@ export { effectivePremiumSince };
 export async function syncPremium(user_id: string) {
     const now = new Date();
     const all = await PremiumSubscription.find({ where: { user_id } });
-    if (!all.length) return [];
+    if (!all.length) {
+        await syncBoostSlots(user_id, [], null);
+        return [];
+    }
     const subs = all.filter((sub) => sub.status === SUBSCRIPTION_STATUS.ACTIVE || sub.status === SUBSCRIPTION_STATUS.CANCELED);
     let premium_type = 0;
+    let nitroSubscriptionId: string | null = null;
+    const live: PremiumSubscription[] = [];
     for (const sub of subs) {
         const plan = findPlan(sub.plan_id);
         if (!plan) continue;
@@ -131,8 +166,11 @@ export async function syncPremium(user_id: string) {
             }
             await sub.save();
         }
+        live.push(sub);
+        if (plan.premium_type === 2) nitroSubscriptionId = sub.id;
         if (plan.premium_type && PREMIUM_RANK[plan.premium_type] > PREMIUM_RANK[premium_type]) premium_type = plan.premium_type;
     }
+    await syncBoostSlots(user_id, live, nitroSubscriptionId);
     const user = await User.findOne({ where: { id: user_id }, select: { id: true, premium: true, premium_type: true, premium_since: true } });
     if (!user) return subs;
     const since = premium_type ? (user.premium_type ? (user.premium_since ?? now) : now) : null;
@@ -175,6 +213,8 @@ export async function startSubscription(user_id: string, plan_id: string) {
 const TENURE_STEPS = [72, 60, 36, 24, 12, 6, 3, 1];
 const MONTH_MS = (365.25 / 12) * 24 * 60 * 60 * 1000;
 
+const TENURE_ICONS: Record<number, string> = { 1: "bronze", 3: "silver", 6: "gold", 12: "platinum", 24: "diamond", 36: "emerald", 60: "ruby", 72: "opal" };
+
 export function premiumBadges(user: Pick<User, "premium_type" | "premium_since">, origin: string) {
     if (!user.premium_type || !user.premium_since) return [];
     const since = effectivePremiumSince(user.premium_since)!;
@@ -182,6 +222,16 @@ export function premiumBadges(user: Pick<User, "premium_type" | "premium_since">
     const link = `${origin}/settings/premium`;
     const months = (Date.now() - since.getTime()) / MONTH_MS;
     const step = user.premium_type === 2 ? TENURE_STEPS.find((required) => months >= required) : undefined;
-    if (step) return [{ id: `premium_tenure_${step}_month_v2`, description, icon: `premium_tenure_${step}_month_v2`, link }];
-    return [{ id: "premium", description, icon: "2ba85e8026a8614b640c2837bcdfe21b", link }];
+    if (step) return [{ id: `premium_tenure_${step}_month_v2`, description, icon: `nitro_${TENURE_ICONS[step]}`, link }];
+    return [{ id: "premium", description, icon: user.premium_type === 3 ? "nitro_basic" : "nitro_subscriber", link }];
+}
+
+const BOOSTER_STEPS = [24, 18, 15, 12, 9, 6, 3, 2, 0];
+
+export function boosterBadges(since: Date | null, origin: string) {
+    if (!since) return [];
+    const months = (Date.now() - since.getTime()) / MONTH_MS;
+    const level = BOOSTER_STEPS.length - BOOSTER_STEPS.findIndex((required) => months >= required);
+    const description = `Server boosting since ${since.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
+    return [{ id: `guild_booster_lvl${level}`, description, icon: `guild_booster_lvl${level}_v2`, link: `${origin}/settings/premium` }];
 }

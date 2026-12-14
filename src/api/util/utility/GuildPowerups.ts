@@ -1,3 +1,5 @@
+import { GuildPowerupFeatures } from "@spacebar/database";
+
 export const GUILD_POWERUPS_APPLICATION_ID = "1340102344645283891";
 
 interface GuildPowerupDefinition {
@@ -15,7 +17,7 @@ interface GuildPowerupDefinition {
     additional_sound_slots?: number;
 }
 
-const POWERUPS: GuildPowerupDefinition[] = [
+const DEFINITIONS: GuildPowerupDefinition[] = [
     {
         sku_id: "1341586379779604621",
         category: "level",
@@ -124,27 +126,9 @@ const POWERUPS: GuildPowerupDefinition[] = [
         features: ["ENHANCED_ROLE_COLORS"],
         image: "roles",
     },
-    {
-        sku_id: "1387197800336330924",
-        category: "perk",
-        name: "Custom Invite Link",
-        summary: "Custom Invite Link",
-        description: "Pick a memorable invite link for your server.",
-        boost_price: 5,
-        features: ["VANITY_URL"],
-        image: "invite",
-    },
-    {
-        sku_id: "1479204648718958665",
-        category: "perk",
-        name: "250MB Uploads",
-        summary: "250MB Uploads",
-        description: "Everyone in your server can upload files up to 250MB.",
-        boost_price: 3,
-        features: ["MAX_FILE_SIZE_250_MB"],
-        image: "uploads",
-    },
 ];
+
+const POWERUPS = DEFINITIONS.map((powerup) => (powerup.category === "perk" ? { ...powerup, boost_price: 0 } : powerup));
 
 const sku = (powerup: GuildPowerupDefinition) => ({
     id: powerup.sku_id,
@@ -192,8 +176,10 @@ export function guildPowerupListings() {
     }));
 }
 
-export function guildPowerupEntitlements(guild_id: string, user_id: string) {
-    return POWERUPS.filter((powerup) => powerup.category === "perk").map((powerup) => ({
+export function guildPowerupEntitlements(guild_id: string, user_id: string, tier: number) {
+    const levels = POWERUPS.filter((powerup) => powerup.category === "level").slice(0, tier);
+    const perks = POWERUPS.filter((powerup) => powerup.category === "perk" && powerup.features.every((feature) => GuildPowerupFeatures.includes(feature)));
+    return [...levels, ...perks].map((powerup) => ({
         id: powerup.sku_id,
         sku_id: powerup.sku_id,
         application_id: GUILD_POWERUPS_APPLICATION_ID,

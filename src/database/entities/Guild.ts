@@ -1,7 +1,7 @@
 import { sqlArrayIncludes } from "@spacebar/database/Sql";
 import { AfterLoad, Column, Entity, EntityManager, JoinColumn, ManyToOne, OneToMany } from "typeorm";
 import { arrayRemove } from "@spacebar/extensions";
-import { Config, emitEvent, handleFile, Snowflake } from "@spacebar/util";
+import { Config, emitEvent, GUILD_BOOST_LEVEL_FEATURES, GUILD_BOOST_TIERS, guildBoostFeatures, guildBoostTier, handleFile, Snowflake } from "@spacebar/util";
 import { GuildUpdateEvent } from "../../util/interfaces/Event";
 import {
     ChannelType,
@@ -69,10 +69,6 @@ export const GuildPowerupFeatures = [
     "GUILD_TAGS_BADGE_PACK_CREEPY_CRAWLIES",
     "GUILD_THEME",
 ];
-
-export const GuildBoostFeatures = ["ANIMATED_BANNER", "ANIMATED_ICON", "BANNER", "INVITE_SPLASH", "ROLE_ICONS", "VANITY_URL", "PREMIUM_TIER_3_OVERRIDE", ...GuildPowerupFeatures];
-
-export const GuildBoostCount = 33;
 
 export const PublicGuildRelations = [
     "channels",
@@ -420,14 +416,18 @@ export class Guild extends BaseClass {
 
     @AfterLoad()
     applyBoostPerks() {
-        this.premium_tier = GuildPremiumTier.TIER_3;
-        this.premium_subscription_count = Math.max(this.premium_subscription_count ?? 0, GuildBoostCount);
-        this.features = [...new Set([...(this.features ?? []), ...GuildBoostFeatures])];
+        const boosts = Math.max(0, this.premium_subscription_count ?? 0);
+        const tier = guildBoostTier(boosts);
+        const level = GUILD_BOOST_TIERS[tier];
+        const levelFeatures = guildBoostFeatures(tier);
+        this.premium_subscription_count = boosts;
+        this.premium_tier = tier;
+        this.features = [...new Set([...(this.features ?? []).filter((feature) => !GUILD_BOOST_LEVEL_FEATURES.includes(feature)), ...levelFeatures, ...GuildPowerupFeatures])];
         this.premium_features = {
-            features: GuildPowerupFeatures,
-            additional_emoji_slots: 200,
-            additional_sticker_slots: 55,
-            additional_sound_slots: 40,
+            features: levelFeatures,
+            additional_emoji_slots: level.emoji,
+            additional_sticker_slots: level.sticker,
+            additional_sound_slots: level.sound,
         };
     }
 
@@ -519,8 +519,8 @@ export class Guild extends BaseClass {
             member_count: 0, // will automatically be increased by addMember()
             mfa_level: 0,
             preferred_locale: "en-US",
-            premium_subscription_count: GuildBoostCount,
-            premium_tier: GuildPremiumTier.TIER_3,
+            premium_subscription_count: 0,
+            premium_tier: GuildPremiumTier.NONE,
             system_channel_flags: 4, // defaults effect: suppress the setup tips to save performance
             nsfw_level: 0,
             verification_level: 0,
@@ -533,7 +533,7 @@ export class Guild extends BaseClass {
             afk_timeout: Config.get().defaults.guild.afkTimeout,
             default_message_notifications: Config.get().defaults.guild.defaultMessageNotifications,
             explicit_content_filter: Config.get().defaults.guild.explicitContentFilter,
-            features: [...new Set([...Config.get().guild.defaultFeatures, ...GuildBoostFeatures])],
+            features: [...new Set([...Config.get().guild.defaultFeatures, ...GuildPowerupFeatures])],
             max_members: Config.get().limits.guild.maxMembers,
             max_presences: Config.get().defaults.guild.maxPresences,
             max_video_channel_users: Config.get().defaults.guild.maxVideoChannelUsers,

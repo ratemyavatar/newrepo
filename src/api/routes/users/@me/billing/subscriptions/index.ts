@@ -3,7 +3,8 @@ import { HTTPError } from "lambert-server/HTTPError";
 import { route } from "@spacebar/api/middlewares";
 import { User } from "@spacebar/database";
 import { emitEvent } from "@spacebar/util";
-import { findPlan, startSubscription, subscriptionResponse, syncPremium } from "@spacebar/api/util/utility/premium";
+import { findPlan, isBoostPlan, startBoostSubscription, startSubscription, subscriptionResponse, syncPremium } from "@spacebar/api/util/utility/premium";
+import { MAX_EXTRA_BOOSTS } from "@spacebar/api/util/utility/guildBoosts";
 
 const router: Router = Router({ mergeParams: true });
 
@@ -17,11 +18,31 @@ export const announcePremium = async (user_id: string) => {
     await emitEvent({ event: "USER_UPDATE", user_id, data: user.toPrivateUser() });
 };
 
+export const boostQuantity = (items: { plan_id?: string; quantity?: number }[] | null | undefined) => {
+    const item = items?.find((entry) => entry.plan_id && isBoostPlan(entry.plan_id));
+    if (!item) return null;
+    const quantity = Math.floor(Number(item.quantity ?? 1));
+    if (!Number.isFinite(quantity) || quantity < 0 || quantity > MAX_EXTRA_BOOSTS) throw new HTTPError("Invalid boost quantity", 400);
+    return quantity;
+};
+
 router.post("/", route({}), async (req: Request, res: Response) => {
-    const body = req.body as { items?: { plan_id?: string }[]; plan_id?: string };
-    const plan_id = body.items?.[0]?.plan_id ?? body.plan_id;
-    if (!plan_id || !findPlan(plan_id)?.premium_type) throw new HTTPError("Invalid subscription plan", 400);
-    const sub = await startSubscription(req.user_id, plan_id);
+    const body = req.body as { items?: { plan_id?: string; quantity?: number }[]; plan_id?: string };
+    const items = body.items ?? (body.plan_id ? [{ plan_id: body.plan_id }] : []);
+    const premiumPlan = items.find((item) => item.plan_id && findPlan(item.plan_id)?.premium_type)?.plan_id;
+    const boosts = boostQuantity(items);
+    let sub;
+    if (premiumPlan) {
+        sub = await startSubscription(req.user_id, premiumPlan);
+        if (sub && boosts !== null) {
+            sub.boost_quantity = boosts;
+            await sub.save();
+            await syncPremium(req.user_id);
+        }
+    } else if (boosts) {
+        const boostPlan = items.find((item) => item.plan_id && isBoostPlan(item.plan_id))!.plan_id!;
+        sub = await startBoostSubscription(req.user_id, boostPlan, boosts);
+    }
     if (!sub) throw new HTTPError("Invalid subscription plan", 400);
     await announcePremium(req.user_id);
     res.json(subscriptionResponse(sub));

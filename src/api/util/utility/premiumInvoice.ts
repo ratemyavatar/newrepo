@@ -1,25 +1,26 @@
 import { Snowflake } from "@spacebar/util";
 import { addPeriod, findPlan } from "./premium";
 
-export const invoicePreview = (plan_id: string, start = new Date()) => {
-    const plan = findPlan(plan_id);
+type InvoiceItem = { plan_id?: string; quantity?: number };
+
+export const invoicePreview = (items: InvoiceItem[] | string, start = new Date()) => {
+    const list = (typeof items === "string" ? [{ plan_id: items }] : items).filter((item) => item.plan_id);
+    const plan = list.map((item) => findPlan(item.plan_id!)).find(Boolean);
     const end = plan ? addPeriod(start, plan) : start;
     return {
         id: Snowflake.generate(),
-        invoice_items: [
-            {
-                id: Snowflake.generate(),
-                amount: 0,
-                discounts: [],
-                plan_id,
-                subscription_plan_id: plan_id,
-                subscription_plan_price: 0,
-                plan_price: 0,
-                proration: false,
-                quantity: 1,
-                tenant_metadata: {},
-            },
-        ],
+        invoice_items: (list.length ? list : [{ plan_id: "" }]).map(({ plan_id = "", quantity = 1 }) => ({
+            id: Snowflake.generate(),
+            amount: 0,
+            discounts: [],
+            plan_id,
+            subscription_plan_id: plan_id,
+            subscription_plan_price: 0,
+            plan_price: 0,
+            proration: false,
+            quantity,
+            tenant_metadata: {},
+        })),
         total: 0,
         subtotal: 0,
         tax: 0,

@@ -2,8 +2,8 @@ import { Request, Response, Router } from "express";
 import { HTTPError } from "lambert-server/HTTPError";
 import { route } from "@spacebar/api/middlewares";
 import { PremiumSubscription } from "@spacebar/database";
-import { addPeriod, findPlan, SUBSCRIPTION_STATUS, subscriptionResponse, syncPremium } from "@spacebar/api/util/utility/premium";
-import { announcePremium } from "../index";
+import { addPeriod, findPlan, isBoostPlan, SUBSCRIPTION_STATUS, subscriptionResponse, syncPremium } from "@spacebar/api/util/utility/premium";
+import { announcePremium, boostQuantity } from "../index";
 
 const router: Router = Router({ mergeParams: true });
 
@@ -20,8 +20,15 @@ router.get("/", route({}), async (req: Request, res: Response) => {
 
 router.patch("/", route({}), async (req: Request, res: Response) => {
     const sub = await load(req);
-    const body = req.body as { status?: number; items?: { plan_id?: string }[] | null };
-    const plan_id = body.items?.[0]?.plan_id;
+    const body = req.body as { status?: number; items?: { plan_id?: string; quantity?: number }[] | null };
+    const plan_id = body.items?.find((item) => item.plan_id && !isBoostPlan(item.plan_id))?.plan_id;
+    if (body.items) {
+        const boosts = boostQuantity(body.items) ?? 0;
+        if (isBoostPlan(sub.plan_id) && boosts === 0) {
+            sub.status = SUBSCRIPTION_STATUS.CANCELED;
+            sub.canceled_at = new Date();
+        } else sub.boost_quantity = boosts;
+    }
     if (plan_id && plan_id !== sub.plan_id) {
         const plan = findPlan(plan_id);
         if (!plan?.premium_type) throw new HTTPError("Invalid subscription plan", 400);

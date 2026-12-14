@@ -565,6 +565,7 @@ export class Member extends BaseClassWithoutId {
             member[x] = this[x];
         });
 
+        member.premium_since = this.premium_since == null ? null : new Date(Number(this.premium_since)).toISOString();
         if (this.roles) member.roles = this.roles.map((x: Role) => x.id);
         if (this.user) member.user = this.user.toPublicUser();
 

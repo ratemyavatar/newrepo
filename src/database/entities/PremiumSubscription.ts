@@ -20,6 +20,9 @@ export class PremiumSubscription extends BaseClass {
     @Column({ type: "int", default: 1 })
     status: number;
 
+    @Column({ type: "int", default: 0 })
+    boost_quantity: number;
+
     @Column({ type: "timestamp with time zone" })
     created_at: Date;
 

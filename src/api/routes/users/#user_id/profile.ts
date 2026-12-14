@@ -19,7 +19,8 @@ import {
 import { PartialConnectedAccountResponse, PrivateUserProjection, PublicUserProjection, RelationshipType, UserProfileModifySchema } from "@spacebar/schemas";
 
 import { isSubscriptionBadge } from "@spacebar/api/util/utility/profile";
-import { effectivePremiumSince, premiumBadges, syncPremium } from "@spacebar/api/util/utility/premium";
+import { boosterBadges, effectivePremiumSince, premiumBadges, syncPremium } from "@spacebar/api/util/utility/premium";
+import { boosterSince } from "@spacebar/api/util/utility/guildBoosts";
 import { arrangeBadges, badgeSettings } from "@spacebar/api/util/utility/badgeSettings";
 import { wishlistSettingsFor } from "@spacebar/api/util/utility/wishlist";
 
@@ -111,6 +112,7 @@ router.get("/", route({ responses: { 200: { body: "UserProfileResponse" } } }), 
 
     await syncPremium(user.id);
     const premium = (await User.findOne({ where: { id: user.id }, select: { id: true, premium_type: true, premium_since: true } })) ?? user;
+    const boostingSince = await boosterSince(user.id);
     const badges = [];
     const badgeIds = (user.badge_ids ?? []).filter((id) => !user.federated_instance || id !== STAFF_BADGE_ID);
     if (badgeIds.length) badges.push(...(await Badge.find({ where: { id: In(badgeIds) } })));
@@ -135,11 +137,17 @@ router.get("/", route({ responses: { 200: { body: "UserProfileResponse" } } }), 
         connected_accounts,
         premium_since: premium.premium_type ? (effectivePremiumSince(premium.premium_since)?.toISOString() ?? null) : null,
         premium_type: premium.premium_type,
-        premium_guild_since: null,
+        premium_guild_since: boostingSince?.toISOString() ?? null,
         profile_themes_experiment_bucket: 4,
         user_profile: profileMetadata(user),
-        badges: arrangeBadges([...badges.filter((badge) => !isSubscriptionBadge(badge)), ...(premiumBadges(premium, requestOrigin(req)) as typeof badges)], badgeSettings(user))
-            .visible,
+        badges: arrangeBadges(
+            [
+                ...badges.filter((badge) => !isSubscriptionBadge(badge)),
+                ...(premiumBadges(premium, requestOrigin(req)) as typeof badges),
+                ...(boosterBadges(boostingSince, requestOrigin(req)) as typeof badges),
+            ],
+            badgeSettings(user),
+        ).visible,
         guild_badges: [],
         widgets: user.profile_widgets ?? [],
         wishlist_settings: await wishlistSettingsFor(user.id),

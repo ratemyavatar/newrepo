@@ -2,8 +2,19 @@ import { NextFunction, Request, Response, Router } from "express";
 import { HTTPError } from "lambert-server/HTTPError";
 import multer from "multer";
 import { route } from "@spacebar/api/middlewares";
-import { AuditLog, Member, Sticker } from "@spacebar/database";
-import { GuildStickersUpdateEvent, Snowflake, emitEvent, uploadFile, deleteFile, Config, DiscordApiErrors } from "@spacebar/util";
+import { AuditLog, Guild, Member, Sticker } from "@spacebar/database";
+import {
+    BASE_STICKER_SLOTS,
+    GUILD_BOOST_TIERS,
+    GuildStickersUpdateEvent,
+    guildBoostTier,
+    Snowflake,
+    emitEvent,
+    uploadFile,
+    deleteFile,
+    Config,
+    DiscordApiErrors,
+} from "@spacebar/util";
 import { AuditLogEvents, ModifyGuildStickerSchema, StickerFormatType, StickerType } from "@spacebar/schemas";
 
 const stickerAuditKeys = ["name", "description", "tags", "format_type", "available"];
@@ -72,7 +83,8 @@ router.post(
         const sticker_count = await Sticker.count({
             where: { guild_id: guild_id },
         });
-        const { maxStickers } = Config.get().limits.guild;
+        const guild = await Guild.findOneOrFail({ where: { id: guild_id }, select: { id: true, premium_subscription_count: true } });
+        const maxStickers = Math.min(Config.get().limits.guild.maxStickers, BASE_STICKER_SLOTS + GUILD_BOOST_TIERS[guildBoostTier(guild.premium_subscription_count ?? 0)].sticker);
 
         if (sticker_count >= maxStickers) throw DiscordApiErrors.MAXIMUM_STICKERS.withParams(maxStickers);
 
