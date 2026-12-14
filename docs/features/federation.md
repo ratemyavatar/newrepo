@@ -50,7 +50,7 @@ When a user acts in a server or conversation hosted on another instance, their h
 
 - Joining a server on another instance copies the channels the user can see, roles, emojis, stickers and members to the home as a mirror server. Messages, reactions, mentions, typing and the member list work as in a local server.
 - Join a Server takes `https://<instance>/invite/<code>` or `<instance>/invite/<code>`.
-- People from other instances appear as `name@instance`. Add Friend takes that form or a friend link, `https://<instance>/add/<name>`.
+- People from other instances appear as `name@instance`. Add Friend takes that form or a friend link, `https://<instance>/add/<name>`, which is only served while federation is on.
 - A DM or group DM lives on the instance of the person who started it, and it is always end-to-end encrypted, as [e2ee.md](e2ee.md#conversations-with-users-of-other-instances) describes.
 - Badges from a person's home show in a separate "On <instance>" box, at most 12. A staff badge from another instance shows only as a "Staff on <instance>" label, and remote badges never grant rights.
 - Reporting a message or server from another instance sends the report to that instance's staff.

@@ -323,7 +323,7 @@ export default function TestClient(app: Application) {
 
     app.get("/add/:name", async (req, res, next) => {
         const name = String(req.params.name);
-        if (!FRIEND_NAME.test(name)) return next();
+        if (!Config.get().federation.enabled || !FRIEND_NAME.test(name)) return next();
         const user = await User.findOne({ where: { username: name, federated_instance: IsNull(), bot: false, deleted: false }, select: { id: true, username: true } }).catch(
             () => null,
         );
