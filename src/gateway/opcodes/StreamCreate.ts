@@ -1,6 +1,6 @@
 import { Channel, Member, Recipient, Stream, StreamSession, VoiceState } from "@spacebar/database";
 import { genVoiceToken, Payload, WebSocket, generateStreamKey } from "@spacebar/gateway";
-import { Config, emitEvent, FederatedVoice, getPermission, Snowflake, StreamCreateEvent, StreamServerUpdateEvent, VoiceStateUpdateEvent } from "@spacebar/util";
+import { Config, emitEvent, FederatedVoice, getPermission, Snowflake, StreamCreateEvent, StreamServerUpdateEvent, trackStreamStart, VoiceStateUpdateEvent } from "@spacebar/util";
 import { check } from "./instanceOf";
 import { StreamCreateSchema } from "@spacebar/schemas";
 
@@ -62,6 +62,7 @@ export async function onStreamCreate(this: WebSocket, data: Payload) {
     });
 
     await stream.save();
+    await trackStreamStart(this.user_id).catch((e) => console.error("[Gateway] Could not record stream time", e));
 
     const token = genVoiceToken();
 

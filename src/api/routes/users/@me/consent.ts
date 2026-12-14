@@ -6,7 +6,10 @@ const router = Router({ mergeParams: true });
 
 const CONSENT_TYPES = ["usage_statistics", "personalization"];
 
-const serialize = (consents: Record<string, boolean> = {}) => Object.fromEntries(CONSENT_TYPES.map((type) => [type, { consented: !!consents[type] }]));
+const DEFAULT_CONSENT: Record<string, boolean> = { personalization: true };
+
+const serialize = (consents: Record<string, boolean> = {}) =>
+    Object.fromEntries(CONSENT_TYPES.map((type) => [type, { consented: consents[type] ?? DEFAULT_CONSENT[type] ?? false }]));
 
 const load = (user_id: string) => User.findOneOrFail({ where: { id: user_id }, select: { id: true, account_preferences: true } });
 

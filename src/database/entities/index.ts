@@ -90,3 +90,4 @@ export * from "./PremiumSubscription";
 export * from "./PremiumGuildSlot";
 export * from "./Quest";
 export * from "./QuestUserStatus";
+export * from "./UserBadgeStats";

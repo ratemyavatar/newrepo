@@ -837,7 +837,7 @@ export async function onIdentify(this: WebSocket, data: Payload) {
 
                 consents: {
                     personalization: {
-                        consented: !!preferences?.account_preferences?.consents?.personalization,
+                        consented: preferences?.account_preferences?.consents?.personalization !== false,
                     },
                 },
                 experiments: getUserExperiments(this.user_id),

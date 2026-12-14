@@ -1,27 +1,15 @@
 import { Request, Response, Router } from "express";
 import { In } from "typeorm";
 import { route } from "@spacebar/api/middlewares";
-import { authenticatorTypes, ensureStaffBadge, profileMetadata, resolveProfileCollectibles, STAFF_BADGE_ID } from "@spacebar/api/util";
-import { Badge, Member, Relationship, User } from "@spacebar/database";
-import {
-    broadcastUserUpdate,
-    Config,
-    requestOrigin,
-    DiscordApiErrors,
-    emitEvent,
-    FieldErrors,
-    handleFile,
-    instanceName,
-    loadStaffRoles,
-    staffBadgeRole,
-    UserUpdateEvent,
-} from "@spacebar/util";
+import { authenticatorTypes, profileMetadata, resolveProfileCollectibles } from "@spacebar/api/util";
+import { Member, Relationship, User } from "@spacebar/database";
+import { broadcastUserUpdate, Config, requestOrigin, DiscordApiErrors, emitEvent, FieldErrors, handleFile, UserUpdateEvent } from "@spacebar/util";
 import { PartialConnectedAccountResponse, PrivateUserProjection, PublicUserProjection, RelationshipType, UserProfileModifySchema } from "@spacebar/schemas";
 
-import { isSubscriptionBadge } from "@spacebar/api/util/utility/profile";
-import { boosterBadges, effectivePremiumSince, premiumBadges, syncPremium } from "@spacebar/api/util/utility/premium";
+import { effectivePremiumSince, syncPremium } from "@spacebar/api/util/utility/premium";
 import { boosterSince } from "@spacebar/api/util/utility/guildBoosts";
-import { arrangeBadges, badgeSettings } from "@spacebar/api/util/utility/badgeSettings";
+import { badgeSettings } from "@spacebar/api/util/utility/badgeSettings";
+import { arrangeProfileBadges, ownedProfileBadges } from "@spacebar/api/util/utility/profileBadges";
 import { wishlistSettingsFor } from "@spacebar/api/util/utility/wishlist";
 
 import { profileApplication } from "@spacebar/api/util/handlers/Application";
@@ -113,14 +101,7 @@ router.get("/", route({ responses: { 200: { body: "UserProfileResponse" } } }), 
     await syncPremium(user.id);
     const premium = (await User.findOne({ where: { id: user.id }, select: { id: true, premium_type: true, premium_since: true } })) ?? user;
     const boostingSince = await boosterSince(user.id);
-    const badges = [];
-    const badgeIds = (user.badge_ids ?? []).filter((id) => !user.federated_instance || id !== STAFF_BADGE_ID);
-    if (badgeIds.length) badges.push(...(await Badge.find({ where: { id: In(badgeIds) } })));
-    const badgeRole = user.federated_instance || user.badge_ids?.includes(STAFF_BADGE_ID) ? null : staffBadgeRole(user.id, await loadStaffRoles());
-    if (badgeRole) {
-        const staffBadge = await ensureStaffBadge();
-        badges.unshift(Badge.create({ id: `staff-role-${badgeRole.id}`, description: `${instanceName()} ${badgeRole.name}`, icon: staffBadge.icon, link: staffBadge.link }));
-    }
+    const { badges } = await ownedProfileBadges(user, requestOrigin(req));
 
     const connected_accounts: PartialConnectedAccountResponse[] = user.connected_accounts
         .filter((x) => x.visibility != 0)
@@ -140,14 +121,7 @@ router.get("/", route({ responses: { 200: { body: "UserProfileResponse" } } }), 
         premium_guild_since: boostingSince?.toISOString() ?? null,
         profile_themes_experiment_bucket: 4,
         user_profile: profileMetadata(user),
-        badges: arrangeBadges(
-            [
-                ...badges.filter((badge) => !isSubscriptionBadge(badge)),
-                ...(premiumBadges(premium, requestOrigin(req)) as typeof badges),
-                ...(boosterBadges(boostingSince, requestOrigin(req)) as typeof badges),
-            ],
-            badgeSettings(user),
-        ).visible,
+        badges: arrangeProfileBadges(badges, badgeSettings(user)).visible,
         guild_badges: [],
         widgets: user.profile_widgets ?? [],
         wishlist_settings: await wishlistSettingsFor(user.id),

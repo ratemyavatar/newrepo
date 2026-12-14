@@ -1,6 +1,6 @@
 import { Member, Stream, VoiceState } from "@spacebar/database";
 import { parseStreamKey, Payload, WebSocket } from "@spacebar/gateway";
-import { emitEvent, FederatedVoice, StreamDeleteEvent, VoiceStateUpdateEvent } from "@spacebar/util";
+import { emitEvent, FederatedVoice, StreamDeleteEvent, trackStreamEnd, VoiceStateUpdateEvent } from "@spacebar/util";
 import { check } from "./instanceOf";
 import { StreamDeleteSchema } from "@spacebar/schemas";
 
@@ -47,6 +47,7 @@ export async function onStreamDelete(this: WebSocket, data: Payload) {
     if (!stream || (stream.channel.guild_id ?? null) !== (guildId ?? null)) return;
 
     await stream.remove();
+    await trackStreamEnd(this.user_id).catch((e) => console.error("[Gateway] Could not record stream time", e));
 
     const voiceState = await VoiceState.findOne({
         where: { user_id: this.user_id },

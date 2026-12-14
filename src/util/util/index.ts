@@ -46,3 +46,4 @@ export * from "./AvatarCornerRadius";
 export * from "./VoiceHealth";
 export * from "./PremiumTenure";
 export * from "./GuildBoostTiers";
+export * from "./BadgeStats";

@@ -1,6 +1,6 @@
 import { Member, Session, VoiceChannels, VoiceState } from "@spacebar/database";
 import { isFinalClose, releaseDispatchBuffers, WebSocket } from "@spacebar/gateway/util";
-import { broadcastPresence, emitEvent, emitSessionsReplace, FederatedVoice, VoiceStateUpdateEvent } from "@spacebar/util";
+import { broadcastPresence, emitEvent, emitSessionsReplace, FederatedVoice, trackPlaying, trackStreamEnd, VoiceStateUpdateEvent } from "@spacebar/util";
 import { ProcessLifecycle } from "@spacebar/util/util/ProcessLifecycle";
 import { openConnections } from "./Connection";
 import { cancelPendingPresence } from "../opcodes/PresenceUpdate";
@@ -55,6 +55,11 @@ export async function Close(this: WebSocket, code: number, reason: Buffer) {
                 )
                     return;
                 await Session.update({ user_id: this.user_id, session_id: authSessionId }, { status: "offline", activities: [], client_status: {} });
+                const online = await Session.find({ where: { user_id: this.user_id }, select: { activities: true, status: true } });
+                await trackPlaying(
+                    this.user_id,
+                    online.filter((session) => session.status !== "offline").flatMap((session) => session.activities ?? []),
+                );
                 await emitSessionsReplace(this.user_id);
                 await broadcastPresence(this.user_id);
             } catch (e) {
@@ -100,6 +105,7 @@ export async function Close(this: WebSocket, code: number, reason: Buffer) {
             voiceState.self_video = false;
             voiceState.connected_at = null;
             await voiceState.save();
+            await trackStreamEnd(this.user_id).catch((e) => console.error("[Gateway] Could not record stream time", e));
 
             const member = prevGuildId
                 ? await Member.findOne({

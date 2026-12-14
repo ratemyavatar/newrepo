@@ -1,7 +1,7 @@
 import { Not } from "typeorm";
 import { Member, Recipient, Stream, StreamSession } from "@spacebar/database";
 import { genVoiceToken, parseStreamKey, Payload, WebSocket } from "@spacebar/gateway";
-import { Config, emitEvent, FederatedVoice, getPermission, StreamCreateEvent, StreamServerUpdateEvent } from "@spacebar/util";
+import { Config, emitEvent, FederatedVoice, getPermission, StreamCreateEvent, StreamServerUpdateEvent, trackStreamWatched } from "@spacebar/util";
 import { StreamWatchSchema } from "@spacebar/schemas";
 import { check } from "./instanceOf";
 
@@ -81,6 +81,7 @@ export async function onStreamWatch(this: WebSocket, data: Payload) {
     });
 
     await streamSession.save();
+    if (this.user_id !== stream.owner_id) await trackStreamWatched(stream.owner_id).catch((e) => console.error("[Gateway] Could not record stream time", e));
 
     // get the viewers: stream session tokens for this stream that have been used but not including stream owner
     const viewers = await StreamSession.find({
