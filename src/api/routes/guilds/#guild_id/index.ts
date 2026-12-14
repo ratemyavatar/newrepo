@@ -6,6 +6,7 @@ import { ApiError, DiscordApiErrors, FieldErrors, GuildUpdateEvent, Permissions,
 import { AuditLogEvents, GuildCreateResponse, GuildUpdateSchema } from "@spacebar/schemas";
 import { bulkActionJoinRequests, enforceNameAutomod, isApplyGuild, noteRightsBypass } from "@spacebar/api/util";
 import { reindexDiscoverySoon } from "@spacebar/api/util/handlers/Discovery";
+import { notifyDiscoveryApplication, trackDiscoveryApplication } from "@spacebar/api/util/handlers/DiscoveryReview";
 
 const router = Router({ mergeParams: true });
 
@@ -134,6 +135,7 @@ router.patch(
             body.discovery_splash = await handleFile(`/discovery-splashes/${guild_id}`, body.discovery_splash);
 
         const wasApply = isApplyGuild(guild.features);
+        const featuresBefore = [...guild.features];
         if (body.features) {
             const MUTABLE_FEATURES = [
                 "COMMUNITY",
@@ -163,6 +165,7 @@ router.patch(
             if (guild.features.includes("COMMUNITY") && !guild.features.includes("NEWS")) guild.features.push("NEWS");
             delete body.features;
         }
+        const discoveryApplication = trackDiscoveryApplication(guild, featuresBefore, req.user_id, req.rights.has("MANAGE_GUILDS"));
 
         for (const key of ["afk_channel_id", "system_channel_id", "rules_channel_id", "public_updates_channel_id", "safety_alerts_channel_id"] as const) {
             const value = body[key];
@@ -266,6 +269,7 @@ router.patch(
         });
 
         reindexDiscoverySoon(guild_id);
+        if (discoveryApplication === "submitted") notifyDiscoveryApplication(guild, guild.owner_id ?? req.user_id, "submitted");
         const changes = AuditLog.diff(auditBefore, guild, auditKeys);
         if (changes.length)
             await AuditLog.log({

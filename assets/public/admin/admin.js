@@ -596,6 +596,7 @@ async function boot() {
   );
   filterNavigation();
   syncNavCounts();
+  if (typeof refreshDiscoveryCount === "function") refreshDiscoveryCount();
   route();
 }
 

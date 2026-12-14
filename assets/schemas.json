@@ -21448,6 +21448,9 @@
                 "items": {
                     "type": "integer"
                 }
+            },
+            "review": {
+                "$ref": "#/definitions/GuildDiscoveryReview"
             }
         },
         "additionalProperties": false,
@@ -21462,6 +21465,58 @@
             "reasons_to_join",
             "social_links"
         ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "GuildDiscoveryReview": {
+        "type": "object",
+        "properties": {
+            "status": {
+                "$ref": "#/definitions/GuildDiscoveryReviewStatus"
+            },
+            "requested_at": {
+                "type": "string"
+            },
+            "requested_by": {
+                "type": "string"
+            },
+            "reviewed_at": {
+                "type": [
+                    "null",
+                    "string"
+                ]
+            },
+            "reviewed_by": {
+                "type": [
+                    "null",
+                    "string"
+                ]
+            },
+            "note": {
+                "type": [
+                    "null",
+                    "string"
+                ]
+            },
+            "hold": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "requested_at",
+            "requested_by",
+            "status"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "GuildDiscoveryReviewStatus": {
+        "enum": [
+            "approved",
+            "denied",
+            "pending",
+            "withdrawn"
+        ],
+        "type": "string",
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "GuildIncidentsData": {

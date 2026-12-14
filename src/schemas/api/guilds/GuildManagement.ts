@@ -259,4 +259,17 @@ export interface GuildDiscoveryMetadata {
     social_links: string[] | null;
     about: string | null;
     category_ids?: number[];
+    review?: GuildDiscoveryReview;
+}
+
+export type GuildDiscoveryReviewStatus = "pending" | "approved" | "denied" | "withdrawn";
+
+export interface GuildDiscoveryReview {
+    status: GuildDiscoveryReviewStatus;
+    requested_at: string;
+    requested_by: string;
+    reviewed_at?: string | null;
+    reviewed_by?: string | null;
+    note?: string | null;
+    hold?: boolean;
 }

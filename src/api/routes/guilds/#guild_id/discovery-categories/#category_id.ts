@@ -16,7 +16,7 @@ const load = async (req: Request) => {
 };
 
 const save = async (guild: Guild, current: ReturnType<typeof discoveryMetadata>, categoryIds: number[]) => {
-    guild.discovery_metadata = { ...current, category_ids: categoryIds };
+    guild.discovery_metadata = { ...current, ...(guild.discovery_metadata?.review ? { review: guild.discovery_metadata.review } : {}), category_ids: categoryIds };
     await guild.save();
     await indexDiscoveryGuild(guild.id);
 };

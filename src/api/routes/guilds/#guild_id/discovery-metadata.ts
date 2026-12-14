@@ -44,6 +44,7 @@ router.patch("/", route({ permission: "MANAGE_GUILD" }), async (req: Request, re
         social_links: body.social_links !== undefined ? body.social_links : current.social_links,
         about: body.about !== undefined ? body.about : current.about,
         category_ids: current.category_ids.filter((id) => id !== (body.primary_category_id ?? current.primary_category_id)),
+        ...(guild.discovery_metadata?.review ? { review: guild.discovery_metadata.review } : {}),
     };
     if (body.primary_category_id != null) guild.primary_category_id = body.primary_category_id;
     await guild.save();
