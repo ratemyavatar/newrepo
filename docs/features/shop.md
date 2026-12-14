@@ -4,7 +4,7 @@ The Shop runs on Discord's own client, so the server answers the same endpoints 
 
 ## Home
 
-`GET /collectibles-shop` builds the Featured tab. The hero is the first listed category that has banner art, the featured row holds up to three other categories with card art, and the feed lists every listed product. Categories without art still appear in Browse and search. The Steam category ships with its own banner, card and wordmark under `assets/public/steam-frames/`.
+`GET /collectibles-shop` builds the Featured tab. The hero is the first listed category that has banner art, the featured row holds up to three other categories with card art, and the feed lists every listed product. Categories without art still appear in Browse and search.
 
 ## Products and collections
 

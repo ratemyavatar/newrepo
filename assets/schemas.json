@@ -5074,6 +5074,13 @@
                 ],
                 "default": null
             },
+            "inviteHost": {
+                "type": [
+                    "null",
+                    "string"
+                ],
+                "default": "gacord.gg"
+            },
             "tosPage": {
                 "type": [
                     "null",
@@ -5130,6 +5137,7 @@
             "instanceDescription",
             "instanceId",
             "instanceName",
+            "inviteHost",
             "privacyPage",
             "serverName",
             "tosPage"
@@ -11042,9 +11050,6 @@
                         "type": "boolean"
                     },
                     "discordBadDomains": {
-                        "type": "boolean"
-                    },
-                    "steamAssetFallback": {
                         "type": "boolean"
                     },
                     "thirdParty": {

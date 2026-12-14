@@ -44,8 +44,6 @@ const loadRouter = () => {
         "../../../util": util,
         "@spacebar/util": {
             COLLECTIBLE_ART_SLOTS,
-            steamFrameBySku: () => undefined,
-            steamFrameArtUrl: () => null,
             Config: { get: () => ({ cdn: { endpointPublic: "http://home.example/" } }) },
         },
         "../../../util/federationMedia": { sendRemoteFallback },

@@ -2,13 +2,17 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DEFAULTS = {
     catalog: "https://raw.githubusercontent.com/pervertir/SillyTavern-Discord/main/assets/collectibles/catalog.json",
     decorations: "https://raw.githubusercontent.com/XLawXD0/api-decorations-profile/main/data/decorations.json",
     effects: "https://raw.githubusercontent.com/XLawXD0/api-decorations-profile/main/data/profile_effects.json",
+    categories: "https://raw.githubusercontent.com/happyendermangit/discarchives/main/src/collectibles/collectibles.js",
 };
+const JSON5 = createRequire(import.meta.url)("json5");
+const COLLECTIBLES_APP = "1096190356233670716";
 const CDN = "https://cdn.discordapp.com/";
 const SHOP = `${CDN}media/v1/collectibles-shop/`;
 const EPOCH = 1420070400000n;
@@ -32,14 +36,36 @@ const args = Object.fromEntries(
 );
 const out = args.out ?? path.join(ROOT, "assets");
 
-const read = async (source) => {
+const readJson = async (source) => {
     if (!source) return null;
     if (existsSync(source)) return JSON.parse(readFileSync(source, "utf8"));
     const res = await fetch(source);
     if (!res.ok) throw new Error(`${source}: ${res.status}`);
     return res.json();
 };
-const optional = (source) =>
+const readText = async (source) => {
+    if (existsSync(source)) return readFileSync(source, "utf8");
+    const res = await fetch(source);
+    if (!res.ok) throw new Error(`${source}: ${res.status}`);
+    return res.text();
+};
+const arrayLiteral = (text, name) => {
+    const start = text.indexOf("[", text.indexOf(`const ${name}`));
+    let depth = 0;
+    let quote = null;
+    for (let i = start; i < text.length; i++) {
+        const c = text[i];
+        if (quote) {
+            if (c === "\\") i++;
+            else if (c === quote) quote = null;
+        } else if (c === '"' || c === "'" || c === "`") quote = c;
+        else if (c === "[" || c === "{") depth++;
+        else if ((c === "]" || c === "}") && --depth === 0) return text.slice(start, i + 1);
+    }
+    throw new Error(`no ${name} array`);
+};
+const readCategories = async (source) => JSON5.parse(arrayLiteral(await readText(source), "collectibles").replace(/^(\s+)(\d+):/gm, '$1"$2":'));
+const optional = (source, read = readJson) =>
     read(source).catch((e) => {
         console.warn(`skipping collection names: ${e.message}`);
         return null;
@@ -54,11 +80,16 @@ const key = (name) =>
         .replace(/\s+/g, " ")
         .trim();
 
-const [catalog, decorationNames, effectNames] = await Promise.all([
-    read(args.catalog ?? DEFAULTS.catalog),
+const [catalog, decorationNames, effectNames, realCategories] = await Promise.all([
+    readJson(args.catalog ?? DEFAULTS.catalog),
     optional(args.decorations ?? DEFAULTS.decorations),
     optional(args.effects ?? DEFAULTS.effects),
+    optional(args.categories ?? DEFAULTS.categories, readCategories),
 ]);
+const appAsset = (id) => (id ? `${CDN}app-assets/${COLLECTIBLES_APP}/${id}.png` : null);
+const real = (realCategories ?? []).filter((category) => category.name !== "Uncategorized" && category.products?.length);
+const realProducts = new Map();
+for (const category of real) for (const product of category.products) realProducts.set(product.sku_id, { category, product });
 
 const items = [
     ...(catalog.decoration ?? []).map(([sku_id, name, asset]) => ({ kind: "decoration", sku_id, name, item: { type: 0, sku_id, asset, label: name } })),
@@ -105,7 +136,14 @@ const items = [
             overflow_horizontal,
         },
     })),
-].sort((a, b) => (BigInt(a.sku_id) < BigInt(b.sku_id) ? -1 : 1));
+];
+const known = new Set(items.map((entry) => entry.sku_id));
+for (const [sku_id, { product }] of realProducts) {
+    const item = product.items?.[0];
+    if (known.has(sku_id) || product.items?.length !== 1 || item?.type !== 0 || !item.asset) continue;
+    items.push({ kind: "decoration", sku_id, name: product.name, item: { type: 0, sku_id, asset: item.asset, label: item.label ?? product.name } });
+}
+items.sort((a, b) => (BigInt(a.sku_id) < BigInt(b.sku_id) ? -1 : 1));
 
 const bySku = new Map();
 for (const entry of effectNames ?? []) if (entry.item_id && entry.collection) bySku.set(String(entry.item_id), entry.collection);
@@ -118,7 +156,13 @@ for (const entry of decorationNames ?? []) {
         byName.set(k, byName.has(k) && byName.get(k) !== collection ? null : collection);
     }
 }
+const realByName = new Map(real.map((category) => [key(category.name), category]));
 for (const entry of items) {
+    entry.real = realProducts.get(entry.sku_id);
+    if (entry.real) {
+        entry.collection = entry.real.category.name;
+        continue;
+    }
     entry.collection = bySku.get(entry.sku_id) ?? (entry.kind === "decoration" ? byName.get(key(entry.name)) : undefined) ?? undefined;
 }
 
@@ -146,10 +190,10 @@ for (const entry of items) {
 
 const product = (entry, category_sku_id) => ({
     sku_id: entry.sku_id,
-    store_listing_id: entry.sku_id,
-    name: entry.name,
-    summary: DESCRIPTIONS[entry.kind],
-    styles: STYLES,
+    store_listing_id: entry.real?.product.store_listing_id ?? entry.sku_id,
+    name: entry.real?.product.name ?? entry.name,
+    summary: entry.real?.product.summary || DESCRIPTIONS[entry.kind],
+    styles: entry.real?.product.styles ?? STYLES,
     preview_assets: null,
     items: [entry.item],
     type: TYPES[entry.kind],
@@ -162,19 +206,26 @@ const product = (entry, category_sku_id) => ({
 });
 
 const categories = [...groups].map(([name, entries]) => {
-    const sku_id = (BigInt(entries[0].sku_id) - 1n).toString();
+    const source = realByName.get(key(name));
+    const sku_id = source?.sku_id ?? (BigInt(entries[0].sku_id) - 1n).toString();
     const products = entries.map((entry) => product(entry, sku_id));
+    const banner = appAsset(source?.banner);
     return {
         sku_id,
-        store_listing_id: sku_id,
-        name,
-        summary: "",
-        styles: STYLES,
+        store_listing_id: source?.store_listing_id ?? sku_id,
+        name: source?.name ?? name,
+        summary: source?.summary ?? "",
+        styles: source?.styles ?? STYLES,
         hero_ranking: products.slice(0, 20).map((x) => x.sku_id),
         products,
-        logo_url: null,
-        pdp_bg_url: null,
-        mobile_bg_url: null,
+        logo_url: appAsset(source?.logo),
+        hero_logo_url: appAsset(source?.logo),
+        hero_banner_url: banner,
+        catalog_banner_url: banner,
+        featured_block_url: banner,
+        mobile_banner_url: appAsset(source?.mobile_banner),
+        mobile_bg_url: appAsset(source?.mobile_bg),
+        pdp_bg_url: appAsset(source?.pdp_bg),
         unpublished_at: null,
     };
 });
@@ -184,6 +235,7 @@ writeFileSync(path.join(out, "collectibles.json"), JSON.stringify(categories));
 writeFileSync(path.join(out, "profile-effects.json"), JSON.stringify(effects));
 const count = (kind) => items.filter((x) => x.kind === kind).length;
 const named = categories.filter((x) => !x.name.startsWith("Released ")).length;
+const art = categories.filter((x) => x.hero_banner_url).length;
 console.log(
-    `wrote ${categories.length} categories (${named} named collections) with ${count("decoration")} decorations, ${count("effect")} effects, ${count("nameplate")} nameplates and ${count("frame")} frames to ${out}`,
+    `wrote ${categories.length} categories (${named} named collections, ${art} with Discord's banners) with ${count("decoration")} decorations, ${count("effect")} effects, ${count("nameplate")} nameplates and ${count("frame")} frames to ${out}`,
 );

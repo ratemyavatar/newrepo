@@ -3,7 +3,7 @@ import { Router, Response, Request } from "express";
 import { fileTypeFromBuffer } from "file-type";
 import { HTTPError } from "lambert-server/HTTPError";
 import { Config, isRequestSignature } from "@spacebar/util";
-import { storage, internalUpload, setCacheControl, setCacheControlNotFound, validateServerAuth, safeMediaType } from "../util";
+import { storage, internalUpload, setCacheControl, setCacheControlNotFound, validateServerAuth, safeMediaType, fetchUpstreamAsset } from "../util";
 
 // TODO: check premium and animated pfp are allowed in the config
 // TODO: generate different sizes of icon
@@ -17,6 +17,7 @@ const ALLOWED_MIME_TYPES = [...ANIMATED_MIME_TYPES, ...STATIC_MIME_TYPES];
 const router = Router({ mergeParams: true });
 
 const pathPrefix = "app-assets";
+const COLLECTIBLES_APPLICATION_ID = "1096190356233670716";
 router.post(
     "/:guild_id",
     validateServerAuth,
@@ -65,7 +66,11 @@ export const getAvatar = async (req: Request, res: Response) => {
     hash = hash.split(".")[0]; // remove .file extension
     const path = `${pathPrefix}/${guild_id}/${hash}`;
 
-    const file = await storage.get(path);
+    const file =
+        (await storage.get(path)) ??
+        (guild_id === COLLECTIBLES_APPLICATION_ID && /^\d{17,20}$/.test(hash)
+            ? await fetchUpstreamAsset(`${pathPrefix}-upstream/${guild_id}/${hash}-2048`, `https://cdn.discordapp.com/${pathPrefix}/${guild_id}/${hash}.png?size=2048`)
+            : null);
     if (!file) return setCacheControlNotFound(req, res);
     const type = await fileTypeFromBuffer(file);
 

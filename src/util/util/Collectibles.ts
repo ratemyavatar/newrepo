@@ -4,7 +4,6 @@ import { ASSETS_FOLDER } from "./Constants";
 import { Config } from "./Config";
 import { instanceName } from "./Branding";
 import { ProcessLifecycle } from "./ProcessLifecycle";
-import { steamFrameCategory, steamFrameRecency } from "./SteamFrames";
 
 export enum CollectibleItemType {
     AVATAR_DECORATION = 0,
@@ -151,15 +150,14 @@ const localize = (raw: string) => {
     const branded = raw.replace(/\bDiscord\b/g, JSON.stringify(instanceName()).slice(1, -1));
     const cdn = Config.get().cdn.endpointPublic?.replace(/\/+$/, "");
     if (!cdn) return branded;
-    return branded.replaceAll("https://cdn.discordapp.com/assets/content/", `${cdn}/content-assets/`).replaceAll("https://cdn.discordapp.com/media/v1/", `${cdn}/media/v1/`);
+    return branded
+        .replaceAll("https://cdn.discordapp.com/assets/content/", `${cdn}/content-assets/`)
+        .replaceAll("https://cdn.discordapp.com/media/v1/", `${cdn}/media/v1/`)
+        .replaceAll("https://cdn.discordapp.com/app-assets/", `${cdn}/app-assets/`);
 };
 
 const parse = (raw: string, effectsRaw?: string): Catalog => {
-    const steam = steamFrameCategory() as unknown as CollectibleCategory;
-    const categories = [
-        ...(JSON.parse(localize(raw)) as CollectibleCategory[]).sort((a, b) => (BigInt(b.sku_id) > BigInt(a.sku_id) ? 1 : -1)),
-        ...(steam.products.length ? [steam] : []),
-    ];
+    const categories = (JSON.parse(localize(raw)) as CollectibleCategory[]).sort((a, b) => (BigInt(b.sku_id) > BigInt(a.sku_id) ? 1 : -1));
     const effects = new Map((effectsRaw ? (JSON.parse(localize(effectsRaw)) as CollectibleItem[]) : []).map((x) => [x.sku_id, x]));
     const products = new Map<string, CollectibleProduct>();
     const items = new Map<string, CollectibleItem>();
@@ -426,8 +424,8 @@ const getSearchIndex = (snapshot: Catalog) => {
     return (searchIndex = { snapshot, entries, sorted: new Map() });
 };
 const compareRecency = (a: SearchEntry, b: SearchEntry) => {
-    const left = (a.recency ??= steamFrameRecency(a.product.sku_id) ?? BigInt(a.product.sku_id));
-    const right = (b.recency ??= steamFrameRecency(b.product.sku_id) ?? BigInt(b.product.sku_id));
+    const left = (a.recency ??= BigInt(a.product.sku_id));
+    const right = (b.recency ??= BigInt(b.product.sku_id));
     return left > right ? 1 : left < right ? -1 : 0;
 };
 const orderedSearchEntries = (index: ReturnType<typeof getSearchIndex>, alphabetical: boolean, direction: number) => {

@@ -32,7 +32,6 @@
 | [avatar-shape.md](features/avatar-shape.md)       | Avatar corner radius, from a circle to a square.                                                 |
 | [shop.md](features/shop.md)                       | The Shop home, product and collection endpoints.                                                 |
 | [boosting.md](features/boosting.md)               | Server Boosts, levels, the booster role and booster badges.                                      |
-| [steam-frames.md](features/steam-frames.md)       | The Steam avatar frames in the Shop.                                                             |
 | [homepage.md](features/homepage.md)               | The instance homepage and the loading screen.                                                    |
 | [phones.md](features/phones.md)                   | The client on phones, installing it to the home screen, and Discord's Android app.               |
 
