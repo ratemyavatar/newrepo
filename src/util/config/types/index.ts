@@ -25,3 +25,4 @@ export * from "./UsersConfiguration";
 export * from "./ComponentConfiguration";
 export * from "./EmbedConfiguration";
 export * from "./BadgeStoreConfiguration";
+export * from "./HandlesConfiguration";

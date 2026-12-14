@@ -84,6 +84,9 @@ export class User extends BaseClass {
     @Column({ type: String, nullable: true })
     global_name?: string | null;
 
+    @Column({ type: String, nullable: true })
+    base_username?: string | null;
+
     @Column({ nullable: true })
     avatar?: string; // hash of the user avatar
 
@@ -490,7 +493,10 @@ export class User extends BaseClass {
     static async isUsernameTaken(username: string, exceptUserId?: string) {
         const query = User.createQueryBuilder("u").where("LOWER(u.username) = LOWER(:username)", { username }).andWhere("u.bot = false");
         if (exceptUserId) query.andWhere("u.id != :id", { id: exceptUserId });
-        return (await query.getCount()) > 0;
+        if ((await query.getCount()) > 0) return true;
+        const owned = User.getRepository().manager.createQueryBuilder().select("h.owner_id", "owner_id").from("handles", "h").where("h.name = LOWER(:username)", { username });
+        if (exceptUserId) owned.andWhere("h.owner_id != :id", { id: exceptUserId });
+        return (await owned.getCount()) > 0;
     }
 
     static async suggestUsername(source: string, exceptUserId?: string) {

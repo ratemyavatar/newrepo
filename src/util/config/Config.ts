@@ -2,6 +2,7 @@ import {
     ApiConfiguration,
     AutomodConfiguration,
     BadgeStoreConfiguration,
+    HandlesConfiguration,
     CdnConfiguration,
     ClientConfiguration,
     ComponentConfiguration,
@@ -55,5 +56,6 @@ export class ConfigValue {
     integrations = new IntegrationConfiguration();
     automod: AutomodConfiguration = new AutomodConfiguration();
     badgeStore: BadgeStoreConfiguration = new BadgeStoreConfiguration();
+    handles: HandlesConfiguration = new HandlesConfiguration();
     defaultsRevision: number = 0;
 }
