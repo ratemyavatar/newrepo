@@ -11,11 +11,13 @@ export const MARKETING_FOLDER = path.join(ASSETS_FOLDER, "cache", "marketing");
 const MARKETING_PAGE = path.join(MARKETING_FOLDER, "index.html");
 let marketing: { stamp: number; html: string } | undefined;
 
+const SIGNED_IN_REDIRECT = `<script>try{var t=localStorage.getItem("token");if(t&&t!=="null"&&t!=='""')location.replace("/app"+location.search+location.hash)}catch(e){}</script>`;
+
 const marketingPage = (origin?: string) => {
     const stamp = fs.statSync(MARKETING_PAGE, { throwIfNoEntry: false })?.mtimeMs;
     if (stamp === undefined) return null;
     if (marketing?.stamp !== stamp) marketing = { stamp, html: fs.readFileSync(MARKETING_PAGE, "utf8") };
-    const head = `<title>${escapeHtml(instancePage().title)}</title>${origin ? openGraphTags(origin, instancePage()) : ""}`;
+    const head = `${SIGNED_IN_REDIRECT}<title>${escapeHtml(instancePage().title)}</title>${origin ? openGraphTags(origin, instancePage()) : ""}`;
     return brandPage(marketing.html.replace("__OPEN_GRAPH__", head));
 };
 
@@ -70,7 +72,7 @@ export const homePage = (origin?: string) => {
     const page = fs.readFileSync(path.join(PUBLIC_ASSETS_FOLDER, "index.html"), "utf8");
     return brandPage(
         page
-            .replace("__OPEN_GRAPH__", origin ? openGraphTags(origin, instancePage()) : "")
+            .replace("__OPEN_GRAPH__", `${SIGNED_IN_REDIRECT}${origin ? openGraphTags(origin, instancePage()) : ""}`)
             .replaceAll("__TAGLINE__", escapeHtml(instanceDescription()))
             .replace("__ACTIONS__", actions)
             .replace("__JOIN_NOTE__", joinNote)

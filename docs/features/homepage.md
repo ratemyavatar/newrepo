@@ -14,6 +14,8 @@ The homepage has the instance icon and name, a tagline, sign-up and sign-in butt
 | `register.requireInvite`                             | The page explains that joining needs an invite link.                           |
 | `general.correspondenceEmail`                        | Adds a Contact link to the footer and the address to the FAQ.                  |
 
+Someone who is already signed in in that browser goes straight to `/app` instead. The page checks for the client's saved token before it draws anything, so signed-out visitors and link preview crawlers still get the homepage.
+
 ## Link previews
 
 The homepage and every `/invite/<code>` page carry Open Graph and Twitter Card tags, so other sites and chat apps show a card instead of a bare URL. The homepage card is Discord's own: `scripts/marketing.js` saves discord.com's title, description, 1200×630 image and theme colour to `assets/cache/marketing/card.json`, and the server swaps Discord for the instance name. `general.instanceDescription` replaces the description when it is set. Without the marketing cache the card falls back to the instance name and app icon. App pages such as `/login` send the same card to link preview crawlers. An invite card names the server and the instance and shows the server's description or member count and its icon. An unknown or expired invite gets the homepage card, so the page doesn't reveal whether a code ever existed.
