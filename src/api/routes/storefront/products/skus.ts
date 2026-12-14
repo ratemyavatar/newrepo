@@ -1,10 +1,16 @@
 import { route } from "@spacebar/api/middlewares";
+import { storefrontProductsForSkus } from "@spacebar/api/util/utility/storefrontProducts";
 import { Request, Response, Router } from "express";
+
+const MAX_SKUS = 200;
+const SNOWFLAKE = /^\d{1,20}$/;
 
 const router = Router({ mergeParams: true });
 
-router.get("/", route({}), (req: Request, res: Response) => {
-    res.json({ products: [] });
+router.get("/", route({}), async (req: Request, res: Response) => {
+    const raw = req.query.sku_ids;
+    const skuIds = [...new Set((Array.isArray(raw) ? raw : [raw]).flatMap((value) => String(value ?? "").split(",")).filter((id) => SNOWFLAKE.test(id)))].slice(0, MAX_SKUS);
+    res.json({ products: await storefrontProductsForSkus(skuIds) });
 });
 
 export default router;

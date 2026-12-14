@@ -545,7 +545,8 @@ export const Collectibles = {
 
     async shop() {
         const listed = (await Collectibles.categories()).filter((x) => x.products.length);
-        const [hero, ...rest] = listed;
+        const hero = listed.find((x) => x.hero_banner_url ?? x.catalog_banner_url);
+        const featured = listed.filter((x) => x !== hero && x.featured_block_url).slice(0, 3);
         const ranked = listed.flatMap(listedSkus);
         return {
             shop_blocks: [
@@ -570,23 +571,24 @@ export const Collectibles = {
                           },
                       ]
                     : []),
-                {
-                    type: 1,
-                    subblocks: rest
-                        .filter((x) => x.featured_block_url)
-                        .slice(0, 3)
-                        .map((category) => ({
-                            type: 0,
-                            category_store_listing_id: category.store_listing_id ?? category.sku_id,
-                            category_sku_id: category.sku_id,
-                            name: category.name,
-                            unpublished_at: null,
-                            body_text: category.summary?.trim() || null,
-                            banner_text_color: null,
-                            banner_url: category.featured_block_url,
-                            asset_url: category.logo_url ?? null,
-                        })),
-                },
+                ...(featured.length
+                    ? [
+                          {
+                              type: 1,
+                              subblocks: featured.map((category) => ({
+                                  type: 0,
+                                  category_store_listing_id: category.store_listing_id ?? category.sku_id,
+                                  category_sku_id: category.sku_id,
+                                  name: category.name,
+                                  unpublished_at: null,
+                                  body_text: category.summary?.trim() || null,
+                                  banner_text_color: null,
+                                  banner_url: category.featured_block_url,
+                                  asset_url: category.featured_block_url,
+                              })),
+                          },
+                      ]
+                    : []),
                 { type: 2, ranked_sku_ids: ranked, sorted_sku_ids: { recommended: null, popular: ranked } },
             ],
             categories: listed,
