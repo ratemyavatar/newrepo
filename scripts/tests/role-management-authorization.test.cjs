@@ -46,6 +46,7 @@ function harness({ owner = false, admin = false } = {}) {
             },
             delete: async (where) => writes.push(["delete", where.id]),
             count: async () => 5,
+            getRepository: () => db.Role,
             create: (body) => decorate(body),
             createQueryBuilder: () => {
                 const builder = {
@@ -111,6 +112,7 @@ function harness({ owner = false, admin = false } = {}) {
     }
     const helper = load("src/api/util/utility/roleAuthorization.ts");
     imports["@spacebar/api/util/utility/roleAuthorization"] = helper;
+    imports["@spacebar/api/util/utility/rolePositions"] = load("src/api/util/utility/rolePositions.ts");
     const path = "src/api/routes/guilds/#guild_id/roles/index.ts";
     load(path, process.env.ROLE_AUTH_BASELINE_FILE ? fs.readFileSync(process.env.ROLE_AUTH_BASELINE_FILE, "utf8") : undefined);
     const detail = {};

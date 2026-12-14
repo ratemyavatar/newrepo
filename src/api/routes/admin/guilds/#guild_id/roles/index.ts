@@ -1,4 +1,5 @@
 import { Request, Response, Router } from "express";
+import { arrangeRoles } from "@spacebar/api/util/utility/rolePositions";
 import { route } from "@spacebar/api/middlewares";
 import { AuditLog, Guild, Role } from "@spacebar/database";
 import { Config, DiscordApiErrors, emitEvent, GuildRoleCreateEvent, Permissions, Snowflake } from "@spacebar/util";
@@ -60,14 +61,10 @@ router.post(
                 mentionable: body.mentionable ?? false,
                 managed: false,
             });
-            await manager
-                .createQueryBuilder()
-                .update(Role)
-                .set({ position: () => "position + 1" })
-                .where("guild_id = :guild_id AND id != :guild_id", { guild_id })
-                .execute();
             return manager.save(created);
         });
+        const { roles: arranged } = await arrangeRoles(guild_id, [{ id: role.id, position: 1 }], { silent: [role.id] });
+        role.position = arranged.find((x) => x.id === role.id)?.position ?? role.position;
         await AuditLog.log({
             guild_id,
             user_id: req.user_id,

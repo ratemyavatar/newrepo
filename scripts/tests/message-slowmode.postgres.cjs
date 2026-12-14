@@ -203,7 +203,7 @@ test("moderator and explicit bypass permissions obey slowmode by default", { ski
     }
 });
 
-test("guild owner concurrent sends admit exactly one message by default", { skip: !enabled }, async () => {
+test("guild owner always bypasses slowmode", { skip: !enabled }, async () => {
     const item = await fixture();
     const channel = await entities.Channel.findOneOrFail({
         where: { id: item.channel.id },
@@ -215,16 +215,15 @@ test("guild owner concurrent sends admit exactly one message by default", { skip
             publishUserMessage({
                 channel,
                 user_id: owner.id,
-                body: { content: "Owner obeys slowmode" },
+                body: { content: "Owner bypasses slowmode" },
                 message_id: require("../../dist/util/util/Snowflake").Snowflake.generate(),
                 attachments: [],
                 permission,
             }),
         ),
     );
-    assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
-    assert.equal(results.filter((result) => result.status === "rejected" && isLimited(result.reason)).length, 15);
-    assert.equal(await entities.Message.countBy({ channel_id: channel.id, author_id: owner.id }), 1);
+    assert.equal(results.filter((result) => result.status === "fulfilled").length, 16);
+    assert.equal(await entities.Message.countBy({ channel_id: channel.id, author_id: owner.id }), 16);
 });
 
 test("explicit instance opt-in restores moderator bypass while ordinary users remain limited", { skip: !enabled }, async () => {

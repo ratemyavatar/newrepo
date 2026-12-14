@@ -1,9 +1,9 @@
 import { assertRolePosition, authorizeRolePermissions, authorizeRolePositions, getRoleAuthority } from "@spacebar/api/util/utility/roleAuthorization";
+import { arrangeRoles } from "@spacebar/api/util/utility/rolePositions";
 import { Request, Response, Router } from "express";
-import { In, Not } from "typeorm";
 import { route } from "@spacebar/api/middlewares";
 import { AuditLog, Member, Role } from "@spacebar/database";
-import { Config, DiscordApiErrors, emitEvent, GuildRoleCreateEvent, GuildRoleUpdateEvent, handleFile, Snowflake } from "@spacebar/util";
+import { Config, DiscordApiErrors, emitEvent, GuildRoleCreateEvent, handleFile, Snowflake } from "@spacebar/util";
 import { AuditLogEvents, RoleModifySchema, RolePositionUpdateSchema } from "@spacebar/schemas";
 
 const router: Router = Router({ mergeParams: true });
@@ -71,17 +71,10 @@ router.post(
             },
         });
 
+        await role.save();
+        const { roles: arranged } = await arrangeRoles(guild_id, [{ id: role.id, position }], { silent: [role.id] });
+        role.position = arranged.find((x) => x.id === role.id)?.position ?? role.position;
         await Promise.all([
-            role.save(),
-            // Move all existing roles up one position, to accommodate the new role
-            Role.createQueryBuilder("roles")
-                .where({
-                    guild: { id: guild_id },
-                    name: Not("@everyone"),
-                    id: Not(role.id),
-                })
-                .update({ position: () => "position + 1" })
-                .execute(),
             AuditLog.log({
                 guild_id,
                 user_id: req.user_id,
@@ -126,24 +119,9 @@ router.patch(
         const body = req.body as RolePositionUpdateSchema;
 
         await authorizeRolePositions(req.user_id, guild_id, body);
-        await Promise.all(body.map(async (x) => Role.update({ guild_id, id: x.id }, { position: x.position })));
-
-        const roles = body.length ? await Role.find({ where: { id: In(body.map((x) => x.id)), guild_id } }) : [];
+        await arrangeRoles(guild_id, body);
 
         res.json(await Role.find({ where: { guild_id }, order: { position: "ASC" } }));
-
-        await Promise.all(
-            roles.map((x) =>
-                emitEvent({
-                    event: "GUILD_ROLE_UPDATE",
-                    guild_id,
-                    data: {
-                        guild_id,
-                        role: x,
-                    },
-                } satisfies GuildRoleUpdateEvent),
-            ),
-        );
     },
 );
 

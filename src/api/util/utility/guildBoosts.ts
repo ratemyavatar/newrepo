@@ -2,6 +2,7 @@ import { In, IsNull, Not } from "typeorm";
 import { HTTPError } from "lambert-server/HTTPError";
 import { Channel, Guild, Member, Message, PremiumGuildSlot, PremiumSubscription, Role, User } from "@spacebar/database";
 import { effectivePremiumSince, emitEvent, guildBoostTier, GuildMemberUpdateEvent, GuildRoleCreateEvent, MessageCreateEvent, Snowflake } from "@spacebar/util";
+import { arrangeRoles } from "./rolePositions";
 
 export const NITRO_BOOSTS = 2;
 export const BOOST_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
@@ -123,12 +124,9 @@ async function boosterRole(guild_id: string, create: boolean) {
         flags: 0,
         tags: { premium_subscriber: null } as unknown as Role["tags"],
     });
-    await Role.createQueryBuilder("roles")
-        .update()
-        .set({ position: () => "position + 1" })
-        .where({ guild_id, id: Not(guild_id) })
-        .execute();
     await role.save();
+    const { roles: arranged } = await arrangeRoles(guild_id, [{ id: role.id, position: 1 }], { silent: [role.id] });
+    role.position = arranged.find((x) => x.id === role.id)?.position ?? role.position;
     await emitEvent({ event: "GUILD_ROLE_CREATE", guild_id, data: { guild_id, role } } satisfies GuildRoleCreateEvent);
     return role;
 }

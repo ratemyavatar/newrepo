@@ -1,5 +1,6 @@
 import { assertRoleEditable, assertRolePosition, authorizeRolePermissions, getRoleAuthority } from "@spacebar/api/util/utility/roleAuthorization";
 import { Request, Response, Router } from "express";
+import { arrangeRoles } from "@spacebar/api/util/utility/rolePositions";
 import { HTTPError } from "lambert-server/HTTPError";
 import { route } from "@spacebar/api/middlewares";
 import { AuditLog, Member, Role } from "@spacebar/database";
@@ -78,6 +79,7 @@ router.delete(
                 },
             } satisfies GuildRoleDeleteEvent),
         ]);
+        await arrangeRoles(guild_id);
 
         res.sendStatus(204);
     },
@@ -120,7 +122,7 @@ router.patch(
         const grantedPermissions = body.permissions === undefined ? undefined : authorizeRolePermissions(authority, body.permissions, role.permissions);
 
         const keys = ["name", "permissions", "color", "colors", "hoist", "mentionable", "icon", "unicode_emoji"] as const;
-        const before = Object.fromEntries(keys.map((key) => [key, role[key]]));
+        const before = { ...Object.fromEntries(keys.map((key) => [key, role[key]])), position: role.position };
         const { icon, unicode_emoji, permissions, color, colors, ...rest } = body;
         role.assign(rest);
         if (permissions !== undefined) role.permissions = grantedPermissions!;
@@ -138,6 +140,11 @@ router.patch(
             });
         } else if (color !== undefined) Object.assign(role, { color, colors: { primary_color: color } });
 
+        const moved = body.position !== undefined && body.position !== before.position;
+        if (moved) {
+            const { roles: arranged } = await arrangeRoles(guild_id, [{ id: role_id, position: body.position! }], { silent: [role_id] });
+            role.position = arranged.find((x) => x.id === role_id)?.position ?? role.position;
+        }
         const changes = AuditLog.diff(before, role, [...keys]);
         await Promise.all([
             role.save(),

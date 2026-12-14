@@ -1,18 +1,25 @@
 import { lockTransaction } from "@spacebar/database/Sql";
-import { Channel, Message, RateLimit } from "@spacebar/database";
+import { Channel, Guild, Message, RateLimit } from "@spacebar/database";
 import { ApiError, Config, Permissions } from "@spacebar/util";
 import { EntityManager, IsNull } from "typeorm";
 
 const SLOWMODE_RETENTION_SECONDS = 21600;
 
-export function requiresMessageSlowmode(channel: Channel, permission: Permissions) {
+async function ownsGuild(guild_id: string, user_id: string, permission: Permissions) {
+    const cached = permission.cache?.guild;
+    if (cached?.id === guild_id && cached.owner_id) return cached.owner_id === user_id;
+    return Guild.existsBy({ id: guild_id, owner_id: user_id });
+}
+
+export async function requiresMessageSlowmode(channel: Channel, user_id: string, permission: Permissions) {
     if (!channel.guild_id || !channel.rate_limit_per_user) return false;
+    if (await ownsGuild(channel.guild_id, user_id, permission)) return false;
     if (!Config.get().limits.channel.allowSlowmodeBypass) return true;
     return !permission.has("MANAGE_MESSAGES") && !permission.has("MANAGE_CHANNELS") && !permission.has("BYPASS_SLOWMODE");
 }
 
 export async function messageSlowmodeCooldown(channel: Channel, user_id: string, permission: Permissions, manager?: EntityManager) {
-    if (!requiresMessageSlowmode(channel, permission)) return 0;
+    if (!(await requiresMessageSlowmode(channel, user_id, permission))) return 0;
     const cooldown = await (manager?.getRepository(RateLimit) ?? RateLimit.getRepository()).findOneBy({ id: `message-slowmode:${channel.id}:${user_id}` });
     const last = await (manager?.getRepository(Message) ?? Message.getRepository()).findOne({
         where: { channel_id: channel.id, author_id: user_id, webhook_id: IsNull() },
@@ -39,7 +46,7 @@ export async function persistWithMessageSlowmode<T>(
     persist: (manager?: EntityManager) => Promise<T>,
     duplicate?: { key: string; find: (manager: EntityManager) => Promise<T | null> },
 ) {
-    const slowmode = requiresMessageSlowmode(channel, permission);
+    const slowmode = await requiresMessageSlowmode(channel, user_id, permission);
     if (!slowmode && !duplicate) return persist();
     return Message.getRepository().manager.transaction(async (manager) => {
         if (duplicate) {

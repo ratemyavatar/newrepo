@@ -47,6 +47,9 @@ const DEFAULT_SETTINGS: InstanceSettings = {
 
 const SETTINGS_TTL = 60_000;
 const NO_CACHE = { "Cache-Control": "no-cache" };
+const RETIRED_SERVICE_WORKER = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.registration.unregister().then(() => self.clients.matchAll({ type: "window" })).then((clients) => clients.forEach((client) => client.navigate(client.url)))));
+`;
 const PAGES: Record<string, string> = { "/admin": "admin", "/status": "status", "/appeal": "appeal", "/verify-email": "verify" };
 
 let bundle: Promise<ClientBundle | null> | null = null;
@@ -270,6 +273,7 @@ export const handleClient = async (request: Request, env: RouterEnv): Promise<Re
         if (branded.wordmark && settings.logoUrl) return new Response(null, { status: 302, headers: { Location: (await brandImageUrls(settings)).logo ?? "/", ...NO_CACHE } });
         return new Response(branded.svg(settings.instanceName, await iconDataUri(settings)), { headers: { "Content-Type": "image/svg+xml", ...NO_CACHE } });
     }
+    if (path === "/e2ee-sw.js") return new Response(RETIRED_SERVICE_WORKER, { headers: { "Content-Type": "text/javascript", "Service-Worker-Allowed": "/", ...NO_CACHE } });
     if (path.startsWith("/e2ee/attachments/")) return new Response("This content is no longer available.", { status: 404, headers: { "Content-Type": "text/plain" } });
     if (path.startsWith("/assets/") || path.startsWith("/vendor/")) {
         const version = /^\/assets\/version\.[\w-]+\.json$/.test(path);
