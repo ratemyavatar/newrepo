@@ -29,6 +29,8 @@ router.patch("/", route({ permission: "MANAGE_GUILD" }), async (req: Request, re
     discoveryMetadataCaps(body);
     const guild = await Guild.findOneOrFail({ where: { id: guild_id } });
     const current = discoveryMetadata(guild);
+    if (body.is_published !== undefined && typeof body.is_published !== "boolean") throw new HTTPError("is_published must be a boolean", 400);
+    if (body.is_published && !guild.features.includes("COMMUNITY")) throw new HTTPError("Only Community servers can publish a server web page", 400);
     if (body.primary_category_id != null) {
         if (!Number.isInteger(body.primary_category_id) || !(await Categories.exists({ where: { id: body.primary_category_id } })))
             throw new HTTPError("Unknown discovery category", 400);
@@ -39,7 +41,7 @@ router.patch("/", route({ permission: "MANAGE_GUILD" }), async (req: Request, re
         emoji_discoverability_enabled: body.emoji_discoverability_enabled ?? current.emoji_discoverability_enabled,
         partner_actioned_timestamp: null,
         partner_application_timestamp: null,
-        is_published: current.is_published,
+        is_published: body.is_published !== undefined ? body.is_published : current.is_published,
         reasons_to_join: body.reasons_to_join ?? current.reasons_to_join,
         social_links: body.social_links !== undefined ? body.social_links : current.social_links,
         about: body.about !== undefined ? body.about : current.about,

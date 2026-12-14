@@ -22,7 +22,7 @@ export const discoveryMetadata = (guild: Guild) => ({
     emoji_discoverability_enabled: guild.discovery_metadata?.emoji_discoverability_enabled ?? true,
     partner_actioned_timestamp: null,
     partner_application_timestamp: null,
-    is_published: guild.features.includes("DISCOVERABLE"),
+    is_published: guild.discovery_metadata?.is_published === true,
     reasons_to_join: guild.discovery_metadata?.reasons_to_join ?? [],
     social_links: guild.discovery_metadata?.social_links ?? null,
     about: guild.discovery_metadata?.about ?? null,

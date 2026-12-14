@@ -21,6 +21,7 @@ import { sendMobileBundle } from "./MobileBundle";
 import { compressedStatic } from "../util/util/CompressedStatic";
 import { inviteCodeFromPath, invitePage } from "@spacebar/api/util";
 import { instanceId } from "@spacebar/api/util/utility/federation";
+import { publishedGuildFromSlug, renderServerWebPage, serverWebPageSlug } from "@spacebar/api/util/utility/serverWebPage";
 import { User } from "@spacebar/database";
 import { IsNull } from "typeorm";
 import {
@@ -336,6 +337,16 @@ export default function TestClient(app: Application) {
         const inviteHost = Config.get().general.inviteHost?.trim().toLowerCase();
         if (!inviteHost || req.hostname.toLowerCase() !== inviteHost || !/^[\w-]{1,64}$/.test(req.params.code)) return next();
         res.redirect(`/invite/${encodeURIComponent(req.params.code)}`);
+    });
+
+    app.get("/servers/:slug", async (req, res, next) => {
+        const guild = await publishedGuildFromSlug(String(req.params.slug));
+        if (!guild) return next();
+        const canonical = serverWebPageSlug(guild);
+        if (canonical !== req.params.slug) return res.redirect(301, `/servers/${canonical}`);
+        res.set("Cache-Control", "no-cache")
+            .type("html")
+            .send(await renderServerWebPage(requestOrigin(req), guild));
     });
 
     app.get("/gift/:code", (req, res) => res.redirect(`/gifts/${encodeURIComponent(req.params.code)}`));

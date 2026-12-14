@@ -30,3 +30,7 @@ A page holds `guild.discovery.limit` results, 24 by default and 48 at most. The 
 ## Categories and keywords
 
 Owners with Manage Server set a primary category, up to 4 secondary categories and up to 10 keywords of up to 30 characters each in Server Settings, Discovery. A category tab lists servers whose primary or secondary category matches. Keywords only feed search.
+
+## Server web page
+
+Community servers can publish a landing page from Server Settings, under Server Web Page. Publishing sets `is_published` in the server's discovery metadata, separately from being listed in Discovery, and Disable landing page takes it down again. The page lives at `/servers/<name>-<id>`; a link with an old name or the bare ID redirects there. It shows the cover image (discovery splash, then invite splash, then banner), icon, category, online and member counts, description, About, reasons to join and social links, with Open Graph tags for link previews. Join Server uses the vanity invite, else the newest invite that never expires, else the server itself. `GET /api/v9/index/servers/<id>` returns the page data and its canonical URL, for anyone once the page is published and only for members with Manage Server before then. An unpublished page returns 404.
