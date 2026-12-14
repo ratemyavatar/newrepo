@@ -1,6 +1,7 @@
 import {
     ApiConfiguration,
     AutomodConfiguration,
+    BadgeStoreConfiguration,
     CdnConfiguration,
     ClientConfiguration,
     ComponentConfiguration,
@@ -53,5 +54,6 @@ export class ConfigValue {
     embeds = new EmbedConfiguration();
     integrations = new IntegrationConfiguration();
     automod: AutomodConfiguration = new AutomodConfiguration();
+    badgeStore: BadgeStoreConfiguration = new BadgeStoreConfiguration();
     defaultsRevision: number = 0;
 }

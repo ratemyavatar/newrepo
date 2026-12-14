@@ -226,7 +226,8 @@ The injected client is Equicord at the commit pinned in `client/vencord.json`, w
 
 | Feature                                          | Status   | Notes                                      |
 | ------------------------------------------------ | -------- | ------------------------------------------ |
-| Nitro purchase | working | Free through the stock checkout, see [nitro.md](../features/nitro.md). Trials, gifting and referral offers are not offered. `/users/@me/program-rewards` answers an empty list on every start. |
+| Nitro gifting | working | `GET` and `POST /store/skus/:sku_id/purchase` with `gift` make a gift code, delivered to a friend when `gift_info_options.recipient_id` is set. `GET /entitlements/gift-codes/:code`, `POST /entitlements/gift-codes/:code/redeem`, `GET /users/@me/entitlements/gifts` and the `/users/@me/entitlements/gift-codes` list, create and revoke routes back the gift card and Gift Inventory. See [nitro.md](../features/nitro.md#gifting). |
+| Nitro purchase | working | Free through the stock checkout, see [nitro.md](../features/nitro.md). Trials and referral offers are not offered. `/users/@me/program-rewards` answers an empty list on every start. |
 | Server boost purchase                            | excluded | Every server is level 3.                   |
 | Quests and Orbs                                  | excluded |                                            |
 | Ads, sponsored content, ads personalization      | excluded |                                            |

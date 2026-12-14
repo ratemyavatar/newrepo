@@ -973,6 +973,8 @@ export enum EVENTEnum {
 export type EVENT =
     | "READY"
     | "OAUTH2_TOKEN_CREATE"
+    | "GIFT_CODE_CREATE"
+    | "GIFT_CODE_UPDATE"
     | "OAUTH2_TOKEN_DELETE"
     | "USER_APPLICATION_UPDATE"
     | "USER_APPLICATION_REMOVE"

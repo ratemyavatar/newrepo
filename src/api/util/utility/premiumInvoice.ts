@@ -1,5 +1,5 @@
 import { Snowflake } from "@spacebar/util";
-import { addPeriod, findPlan } from "./premium";
+import { addPeriod, checkoutContext, findPlan } from "./premium";
 
 type InvoiceItem = { plan_id?: string; quantity?: number };
 
@@ -30,5 +30,6 @@ export const invoicePreview = (items: InvoiceItem[] | string, start = new Date()
         subscription_period_end: end.toISOString(),
         applied_discount_ids: [],
         applied_user_discounts: {},
+        checkout_context: checkoutContext(),
     };
 };

@@ -17,6 +17,8 @@ export * from "./Channel";
 export * from "./ClientRelease";
 export * from "./CloudAttachment";
 export * from "./CollectiblePurchase";
+export * from "./GiftCode";
+export * from "./BadgeOrder";
 export * from "./Config";
 export * from "./CustomGame";
 export * from "./ConnectedAccount";

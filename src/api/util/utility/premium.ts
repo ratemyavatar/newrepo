@@ -76,6 +76,13 @@ export const freePaymentSource = (name: string) => ({
     default: true,
 });
 
+export const checkoutContext = (name = "Free") => ({
+    payment_sources: [{ ...freePaymentSource(name), enabled: true, allowed_currencies: ["usd"] }],
+    store_country: { country: "US" },
+    allowed_currencies: ["usd"],
+    available_plans: [],
+});
+
 export const addPeriod = (from: Date, plan: PremiumPlan) => {
     const next = new Date(from);
     if (plan.interval === YEAR) next.setUTCFullYear(next.getUTCFullYear() + plan.interval_count);
