@@ -48,14 +48,12 @@ To use SQLite instead of PostgreSQL, see [setup.md](docs/self-hosting/setup.md#s
 | `bun run build:src` | Deletes `dist`, compiles `src` into it and draws the default avatars. |
 | `bun run build` | `build:src`, then regenerates `assets/schemas.json` and `assets/openapi.json`. |
 | `bun run build:equicord` | Rebuilds `assets/vencord` after a change to `client/plugins`, `client/equicord-patches` or `client/vencord.json`. |
-| `bun run build:e2ee`, `bun run build:mobile` | Typecheck and bundle `client/e2ee` and `client/mobile`. Commit the output with the source. |
 | `bun run lint`, `bun run format` | Lint with Biome, or rewrite files in Biome's format. |
 | `bun run test` | Unit tests in `scripts/tests`, `scripts/dev` and `dist`. Build first. |
 | `PORT=3001 SERVER_LOG=$PWD/server.log scripts/dev/restart.sh` | Restarts the server on the current build and waits for `/api/ping`. |
 | `DB_NAME=<db> PORT=3001 scripts/dev/reset-db.sh` | Stops the server and recreates the database. The default name is `fosscord`. |
 | `PORT=3001 bun scripts/dev/seed.mjs` | Registers the test accounts, a DM and a server. |
 | `PORT=3001 bun scripts/dev/parity-probe.mjs` | About 150 API checks. A word after it runs only matching checks, which can fail where the full run passes. |
-| `PORT=3001 E2EE_TEST_DATABASE_NAME=<db> bun scripts/dev/e2ee-test.mjs` | Encrypted DMs, key backup, recovery and device approval in several browsers. About five minutes. |
 | `PORT=3001 bun scripts/dev/voice-probe.mjs` | Two browsers in a voice channel, printing the audio each side sent and received. Needs the SFU. |
 | `PORT=3001 bun scripts/dev/security-probe.mjs` | Runs the attacks from [the security review](docs/development/security.md) and prints `pass` for each one blocked. |
 | `PORT=3001 bun scripts/dev/probe.mjs <path>` | Opens a client page as the test user and prints its text, console errors and failed requests. `--shot <file>` saves a screenshot and `--as friend` switches account. |
@@ -77,7 +75,6 @@ To use SQLite instead of PostgreSQL, see [setup.md](docs/self-hosting/setup.md#s
 | `security.captcha` | Cap settings, see [signup.md](docs/features/signup.md). |
 | `register.requireInvite`, `register.instanceInvites` | Invite-only registration, see [invites.md](docs/features/invites.md). |
 | `limits.rate` | Rate limits per IP, globally, per route group and for errors and identify. Each bucket has a `count` and a `window` in seconds. The buckets are stored in the database. |
-| `limits.e2ee` | Encryption limits, see [e2ee.md](docs/features/e2ee.md). |
 | `security.webPush` | Web Push and its VAPID keys, which the server generates on first start. |
 | `guild.safety` | Harmful link domains and raid detection thresholds. |
 | `integrations.gifs` | GIF search providers and keys, see [external-services.md](docs/self-hosting/external-services.md). |
@@ -101,13 +98,13 @@ Remove the `assets/vencord` link before running `bun run build:equicord` in a wo
 Commit in small steps. The subject is a lowercase [conventional commit](https://www.conventionalcommits.org) in the imperative, with an optional scope, no trailing period and no body:
 
 ```
-fix(e2ee): keep the nonce on nonce-bound encrypted messages
+fix(embeds): keep the color on link embeds that set one
 perf(bans): batch bulk bans and paginate the ban list with one joined query
 ```
 
 The types in use are `feat`, `fix`, `perf`, `docs`, `test`, `chore`, `build`, `refactor` and `style`.
 
-The pre-commit hook runs `biome check` on staged files, `bun run build:src` when `src` changed and `tsc -p client/e2ee` when `client/e2ee` changed. When `src/schemas` changed, it regenerates and stages `assets/schemas.json`. It leaves `assets/openapi.json` alone because parallel branches would conflict on it, so regenerate that on `main` after merging with `bun run build`.
+When `src/schemas` changed, it regenerates and stages `assets/schemas.json`. It leaves `assets/openapi.json` alone because parallel branches would conflict on it, so regenerate that on `main` after merging with `bun run build`.
 
 ## Code style
 
@@ -139,7 +136,6 @@ Run these too when your change touches their area:
 
 | After changing | Run |
 | --- | --- |
-| Messages, channels, sessions, the gateway, `client/e2ee`, `client/plugins/fosscordE2ee` or the `e2ee` routes | `e2ee-test.mjs` |
 | `src/webrtc` or `extra/pion-sfu` | `voice-probe.mjs`, and check that both users report audio both ways |
 | `client/plugins`, `client/equicord-patches`, `client/vencord.json`, or after downloading a new Discord build | `bun run check:client`, which exits with code 1 when a patch no longer matches |
 | Signup verification | `cap-signup-smoke.mjs`, `cap-disabled-smoke.mjs`, `cap-accessibility-smoke.mjs` and `cap-disconnect-smoke.mjs` |
@@ -151,7 +147,7 @@ Most smoke scripts need `TEST_ACCOUNT_PATH` pointing at the seeded account file,
 
 Public instances are in `instances.json`. Add an entry with `id`, the lowercase host with the port when it isn't 443, plus `name`, `url` and `source_url` or `null`. Run `bun scripts/instances-md.mjs` to regenerate `instances.md`, and open a pull request with both files. `scripts/tests/instances-list.test.cjs` fails when they differ. An instance that moved keeps its entry, changes `id` and `url`, and lists the old ids in `previous_ids`, see [change-url.md](docs/self-hosting/change-url.md). [verification.md](docs/self-hosting/verification.md) lists what we check before approving an instance.
 
-The registry is a Cloudflare Worker in `extra/registry` with its own `package.json`. Run `bun install` and `bun run test` in that folder after changing it.
+Run `bun install` and `bun run test` in that folder after changing it.
 
 ## Releases
 

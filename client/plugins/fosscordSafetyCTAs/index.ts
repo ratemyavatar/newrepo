@@ -23,7 +23,7 @@ const click = (event: MouseEvent) => {
 };
 export default definePlugin({
     name: "FosscordSafetyCTAs",
-    description: "Opens the instance Account Standing page from encrypted safety notices.",
+    description: "Opens the instance Account Standing page from safety notices.",
     authors: [FosscordAuthor],
     required: true,
     start() {

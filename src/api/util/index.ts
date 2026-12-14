@@ -8,7 +8,6 @@ export { capChallengeParameters, CAP_CHALLENGE_BOUNDS } from "./utility/localCap
 export * from "./utility/instanceInvites";
 export * from "./utility/EmbedHandlers";
 export * from "./utility/polls";
-export * from "./utility/e2ee";
 export * from "./utility/MessageSearch";
 export * from "./utility/channelOverwrites";
 export * from "./utility/BurstColors";
@@ -69,6 +68,5 @@ export * from "./utility/scamGuard";
 export * from "./utility/quarantine";
 export * from "./utility/signupGuard";
 export * from "./utility/ipAccountCaps";
-export * from "./utility/automodReports";
 export * from "./utility/automodPolicy";
 export * from "./utility/friendInvites";

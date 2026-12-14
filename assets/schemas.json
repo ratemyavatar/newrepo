@@ -219,7 +219,7 @@
             "length": {
                 "type": "integer"
             },
-            "__@unscopables@757": {
+            "__@unscopables@754": {
                 "type": "object",
                 "additionalProperties": false,
                 "patternProperties": {
@@ -345,17 +345,17 @@
                     "with": {
                         "type": "boolean"
                     },
-                    "__@iterator@755": {
+                    "__@iterator@752": {
                         "type": "boolean"
                     },
-                    "__@unscopables@757": {
+                    "__@unscopables@754": {
                         "type": "boolean"
                     }
                 }
             }
         },
         "required": [
-            "__@unscopables@757",
+            "__@unscopables@754",
             "length"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
@@ -4479,21 +4479,6 @@
             "discovery_excluded": {
                 "type": "boolean"
             },
-            "global_discovery": {
-                "type": "boolean"
-            },
-            "global_discovery_hidden": {
-                "type": "boolean"
-            },
-            "global_discovery_verified": {
-                "type": "boolean"
-            },
-            "federated_instance": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
             "vanity_url_code": {
                 "type": [
                     "null",
@@ -4643,9 +4628,6 @@
             "emojis",
             "features",
             "get_annotations",
-            "global_discovery",
-            "global_discovery_hidden",
-            "global_discovery_verified",
             "id",
             "insert",
             "invites",
@@ -4772,6 +4754,10 @@
                     "integer"
                 ]
             },
+            "created_at": {
+                "type": "string",
+                "format": "date-time"
+            },
             "mfa_enabled": {
                 "type": "boolean"
             },
@@ -4804,6 +4790,7 @@
         "required": [
             "bio",
             "bot",
+            "created_at",
             "disabled",
             "discriminator",
             "flags",
@@ -5168,9 +5155,6 @@
             "absoluteRate": {
                 "$ref": "#/definitions/GlobalRateLimits"
             },
-            "e2ee": {
-                "$ref": "#/definitions/E2eeLimits"
-            },
             "gateway": {
                 "$ref": "#/definitions/GatewayLimits"
             }
@@ -5180,7 +5164,6 @@
             "absoluteRate",
             "application",
             "channel",
-            "e2ee",
             "gateway",
             "guild",
             "message",
@@ -6152,16 +6135,6 @@
             "avatar_url": {
                 "maxLength": 2048,
                 "type": "string"
-            },
-            "encrypted": {
-                "anyOf": [
-                    {
-                        "$ref": "#/definitions/E2eeEnvelope"
-                    },
-                    {
-                        "type": "null"
-                    }
-                ]
             }
         },
         "additionalProperties": false,
@@ -6414,16 +6387,6 @@
             "avatar_url": {
                 "maxLength": 2048,
                 "type": "string"
-            },
-            "encrypted": {
-                "anyOf": [
-                    {
-                        "$ref": "#/definitions/E2eeEnvelope"
-                    },
-                    {
-                        "type": "null"
-                    }
-                ]
             },
             "content": {
                 "maxLength": 4000,
@@ -9501,728 +9464,6 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
-    "E2eePrekeySchema": {
-        "type": "object",
-        "properties": {
-            "id": {
-                "type": "integer"
-            },
-            "public_key": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "signature": {
-                "maxLength": 256,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "id",
-            "public_key",
-            "signature"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeIdentityUpdateSchema": {
-        "type": "object",
-        "properties": {
-            "public_key": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "previous_signature": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "devices": {
-                "maxItems": 64,
-                "type": "array",
-                "items": {
-                    "$ref": "#/definitions/E2eeDeviceSignature"
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "public_key"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeBackupSecretSchema": {
-        "type": "object",
-        "properties": {
-            "version": {
-                "type": "integer"
-            },
-            "mode": {
-                "$ref": "#/definitions/E2eeBackupMode"
-            },
-            "kdf": {
-                "$ref": "#/definitions/E2eeBackupKdf"
-            },
-            "salt": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "wrapped_secret": {
-                "maxLength": 256,
-                "type": [
-                    "null",
-                    "string"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "kdf",
-            "mode",
-            "salt",
-            "version",
-            "wrapped_secret"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeBackupSchema": {
-        "type": "object",
-        "properties": {
-            "identity_key": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "wrapped_identity": {
-                "maxLength": 1024,
-                "type": "string"
-            },
-            "backup_public_key": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "backup_key_signature": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "wrapped_backup_key": {
-                "maxLength": 1024,
-                "type": "string"
-            },
-            "version": {
-                "type": "integer"
-            },
-            "mode": {
-                "$ref": "#/definitions/E2eeBackupMode"
-            },
-            "kdf": {
-                "$ref": "#/definitions/E2eeBackupKdf"
-            },
-            "salt": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "wrapped_secret": {
-                "maxLength": 256,
-                "type": [
-                    "null",
-                    "string"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "backup_key_signature",
-            "backup_public_key",
-            "identity_key",
-            "kdf",
-            "mode",
-            "salt",
-            "version",
-            "wrapped_backup_key",
-            "wrapped_identity",
-            "wrapped_secret"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeTrustSchema": {
-        "type": "object",
-        "properties": {
-            "version": {
-                "type": "integer"
-            },
-            "data": {
-                "maxLength": 65536,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "data",
-            "version"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeTrustResponse": {
-        "type": "object",
-        "properties": {
-            "version": {
-                "type": "integer"
-            },
-            "data": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "data",
-            "version"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeBackupResponse": {
-        "type": "object",
-        "properties": {
-            "updated_at": {
-                "type": "string"
-            },
-            "trust": {
-                "$ref": "#/definitions/E2eeTrustResponse"
-            },
-            "identity_key": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "wrapped_identity": {
-                "maxLength": 1024,
-                "type": "string"
-            },
-            "backup_public_key": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "backup_key_signature": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "wrapped_backup_key": {
-                "maxLength": 1024,
-                "type": "string"
-            },
-            "version": {
-                "type": "integer"
-            },
-            "mode": {
-                "$ref": "#/definitions/E2eeBackupMode"
-            },
-            "kdf": {
-                "$ref": "#/definitions/E2eeBackupKdf"
-            },
-            "salt": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "wrapped_secret": {
-                "maxLength": 256,
-                "type": [
-                    "null",
-                    "string"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "backup_key_signature",
-            "backup_public_key",
-            "identity_key",
-            "kdf",
-            "mode",
-            "salt",
-            "trust",
-            "updated_at",
-            "version",
-            "wrapped_backup_key",
-            "wrapped_identity",
-            "wrapped_secret"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeBackupKeysUploadSchema": {
-        "type": "object",
-        "properties": {
-            "keys": {
-                "maxItems": 100,
-                "type": "array",
-                "items": {
-                    "$ref": "#/definitions/E2eeBackupKeyEntry"
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "keys"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeBackupKeysQuerySchema": {
-        "type": "object",
-        "properties": {
-            "message_ids": {
-                "maxItems": 100,
-                "items": {
-                    "type": "string",
-                    "maxLength": 64
-                },
-                "type": "array"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "message_ids"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeBackupKeysResponse": {
-        "type": "object",
-        "properties": {
-            "keys": {
-                "type": "array",
-                "items": {
-                    "$ref": "#/definitions/E2eeBackupKeyEntry"
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "keys"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeLinkSchema": {
-        "type": "object",
-        "properties": {
-            "request_id": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "stage": {
-                "$ref": "#/definitions/E2eeLinkStage"
-            },
-            "device_id": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "to_device": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "name": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "commit": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "public_key": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "iv": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "ct": {
-                "maxLength": 256,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "device_id",
-            "request_id",
-            "stage"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeDeviceCreateSchema": {
-        "type": "object",
-        "properties": {
-            "device_id": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "signing_key": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "identity_signature": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "name": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "prekey": {
-                "$ref": "#/definitions/E2eePrekeySchema"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "device_id",
-            "prekey",
-            "signing_key"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeKeysQuerySchema": {
-        "type": "object",
-        "properties": {
-            "user_ids": {
-                "type": "array",
-                "maxItems": 100,
-                "items": {
-                    "type": "string",
-                    "maxLength": 64
-                }
-            },
-            "channel_id": {
-                "maxLength": 64,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "ChannelE2eeUpdateSchema": {
-        "type": "object",
-        "properties": {
-            "enabled": {
-                "type": "boolean"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "enabled"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeDeviceResponse": {
-        "type": "object",
-        "properties": {
-            "device_id": {
-                "type": "string"
-            },
-            "signing_key": {
-                "type": "string"
-            },
-            "identity_signature": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "status": {
-                "$ref": "#/definitions/E2eeDeviceStatus"
-            },
-            "name": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "prekey": {
-                "$ref": "#/definitions/E2eePrekeySchema"
-            },
-            "created_at": {
-                "type": "string"
-            },
-            "revoked_at": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "session": {
-                "anyOf": [
-                    {
-                        "$ref": "#/definitions/E2eeDeviceSession"
-                    },
-                    {
-                        "type": "null"
-                    }
-                ]
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "created_at",
-            "device_id",
-            "identity_signature",
-            "name",
-            "prekey",
-            "signing_key",
-            "status"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eePasswordSchema": {
-        "type": "object",
-        "properties": {
-            "password": {
-                "maxLength": 256,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "password"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeResetSchema": {
-        "type": "object",
-        "properties": {
-            "password": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "public_key": {
-                "maxLength": 256,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "password",
-            "public_key"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeUserKeysResponse": {
-        "type": "object",
-        "properties": {
-            "identity_key": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "identity_created_at": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "previous_identity": {
-                "anyOf": [
-                    {
-                        "$ref": "#/definitions/E2eeSignedKey"
-                    },
-                    {
-                        "type": "null"
-                    }
-                ]
-            },
-            "backup_key": {
-                "anyOf": [
-                    {
-                        "$ref": "#/definitions/E2eeSignedKey"
-                    },
-                    {
-                        "type": "null"
-                    }
-                ]
-            },
-            "devices": {
-                "type": "array",
-                "items": {
-                    "$ref": "#/definitions/E2eeDeviceResponse"
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "devices",
-            "identity_key"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeKeysQueryResponse": {
-        "type": "object",
-        "properties": {
-            "users": {
-                "type": "object",
-                "additionalProperties": {
-                    "$ref": "#/definitions/E2eeUserKeysResponse"
-                }
-            },
-            "channel_members": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "users"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeStateResponse": {
-        "type": "object",
-        "properties": {
-            "private_by_default": {
-                "type": "boolean"
-            },
-            "identity_key": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "identity_created_at": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "previous_identity": {
-                "anyOf": [
-                    {
-                        "$ref": "#/definitions/E2eeSignedKey"
-                    },
-                    {
-                        "type": "null"
-                    }
-                ]
-            },
-            "backup_key": {
-                "anyOf": [
-                    {
-                        "$ref": "#/definitions/E2eeSignedKey"
-                    },
-                    {
-                        "type": "null"
-                    }
-                ]
-            },
-            "devices": {
-                "type": "array",
-                "items": {
-                    "$ref": "#/definitions/E2eeDeviceResponse"
-                }
-            },
-            "channels": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "channels",
-            "devices",
-            "identity_key",
-            "private_by_default"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "ChannelE2eeResponse": {
-        "type": "object",
-        "properties": {
-            "channel_id": {
-                "type": "string"
-            },
-            "enabled": {
-                "type": "boolean"
-            },
-            "enabled_at": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "channel_id",
-            "enabled",
-            "enabled_at"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeRecoverySchema": {
-        "type": "object",
-        "properties": {
-            "identity_key": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "backup_version": {
-                "type": "integer"
-            },
-            "device_id": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "backup_secret": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "signature": {
-                "maxLength": 256,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "backup_secret",
-            "backup_version",
-            "device_id",
-            "identity_key",
-            "signature"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeRecoveryResponse": {
-        "type": "object",
-        "properties": {
-            "backup_secret": {
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "backup_secret"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeRecoveryStatusResponse": {
-        "type": "object",
-        "properties": {
-            "ready": {
-                "type": "boolean"
-            },
-            "identity_key": {
-                "type": "string"
-            },
-            "backup_public_key": {
-                "type": "string"
-            },
-            "backup_version": {
-                "type": "integer"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "ready"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
     "AuditLogResponse": {
         "type": "object",
         "properties": {
@@ -10927,18 +10168,6 @@
             "widget_id": {
                 "maxLength": 20,
                 "type": "string"
-            },
-            "e2ee_content_key": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "e2ee_context_keys": {
-                "type": "object",
-                "maxProperties": 50,
-                "additionalProperties": {
-                    "type": "string",
-                    "maxLength": 64
-                }
             }
         },
         "additionalProperties": false,
@@ -11476,39 +10705,6 @@
                     },
                     "register": {
                         "$ref": "#/definitions/AdminRateLimitSchema"
-                    }
-                },
-                "additionalProperties": false
-            },
-            "e2ee": {
-                "type": "object",
-                "properties": {
-                    "trustServerByDefault": {
-                        "type": "boolean"
-                    },
-                    "maxEnvelopeBytes": {
-                        "minimum": 1024,
-                        "type": "integer"
-                    },
-                    "maxEnvelopeDevices": {
-                        "minimum": 1,
-                        "type": "integer"
-                    },
-                    "pendingDeviceTtlHours": {
-                        "minimum": 1,
-                        "type": "integer"
-                    },
-                    "deviceRegistrationsPerHour": {
-                        "minimum": 1,
-                        "type": "integer"
-                    },
-                    "deviceUpdatesPerHour": {
-                        "minimum": 1,
-                        "type": "integer"
-                    },
-                    "keyQueriesPerMinute": {
-                        "minimum": 1,
-                        "type": "integer"
                     }
                 },
                 "additionalProperties": false
@@ -14425,9 +13621,6 @@
                         "minimum": 1,
                         "maximum": 3650,
                         "type": "integer"
-                    },
-                    "actOnVerifiedReports": {
-                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false
@@ -14508,23 +13701,6 @@
                             "type": "string",
                             "maxLength": 128
                         }
-                    }
-                },
-                "additionalProperties": false
-            },
-            "federation": {
-                "type": "object",
-                "properties": {
-                    "reportToHome": {
-                        "type": "boolean"
-                    },
-                    "acceptReports": {
-                        "type": "boolean"
-                    },
-                    "reportsPerHourPerInstance": {
-                        "minimum": 0,
-                        "maximum": 100000,
-                        "type": "integer"
                     }
                 },
                 "additionalProperties": false
@@ -14744,137 +13920,6 @@
         "required": [
             "action",
             "user_ids"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "GuildGlobalDiscoverySchema": {
-        "type": "object",
-        "properties": {
-            "enabled": {
-                "type": "boolean"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "enabled"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "AdminFederationSettingsSchema": {
-        "type": "object",
-        "properties": {
-            "enabled": {
-                "type": "boolean"
-            },
-            "registryUrl": {
-                "maxLength": 512,
-                "type": "string"
-            },
-            "registryPublicKey": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "announce": {
-                "type": "boolean"
-            },
-            "announceStats": {
-                "type": "boolean"
-            },
-            "allowUnlistedPeers": {
-                "type": "boolean"
-            },
-            "peers": {
-                "maxItems": 200,
-                "type": "array",
-                "items": {
-                    "type": "string",
-                    "maxLength": 300
-                }
-            },
-            "contacts": {
-                "maxItems": 10,
-                "type": "array",
-                "items": {
-                    "type": "string",
-                    "maxLength": 300
-                }
-            },
-            "previousIds": {
-                "maxItems": 10,
-                "type": "array",
-                "items": {
-                    "type": "string",
-                    "maxLength": 300
-                }
-            },
-            "verification": {
-                "enum": [
-                    "instance",
-                    "registry"
-                ],
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "AdminFederationBlockSchema": {
-        "type": "object",
-        "properties": {
-            "kind": {
-                "enum": [
-                    "guild",
-                    "instance",
-                    "user"
-                ],
-                "type": "string"
-            },
-            "target": {
-                "minLength": 1,
-                "maxLength": 300,
-                "type": "string"
-            },
-            "reason": {
-                "maxLength": 1000,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "kind",
-            "target"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "AdminFederationGuildSchema": {
-        "type": "object",
-        "properties": {
-            "verified": {
-                "type": "boolean"
-            },
-            "hidden": {
-                "type": "boolean"
-            }
-        },
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "AdminFederationVerifySchema": {
-        "type": "object",
-        "properties": {
-            "id": {
-                "minLength": 1,
-                "maxLength": 300,
-                "type": "string"
-            },
-            "verified": {
-                "type": "boolean"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "id",
-            "verified"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
@@ -15983,7 +15028,7 @@
                     "length": {
                         "type": "integer"
                     },
-                    "__@unscopables@757": {
+                    "__@unscopables@754": {
                         "type": "object",
                         "additionalProperties": false,
                         "patternProperties": {
@@ -16109,17 +15154,17 @@
                             "with": {
                                 "type": "boolean"
                             },
-                            "__@iterator@755": {
+                            "__@iterator@752": {
                                 "type": "boolean"
                             },
-                            "__@unscopables@757": {
+                            "__@unscopables@754": {
                                 "type": "boolean"
                             }
                         }
                     }
                 },
                 "required": [
-                    "__@unscopables@757",
+                    "__@unscopables@754",
                     "length"
                 ]
             },
@@ -16436,12 +15481,17 @@
                     "null",
                     "integer"
                 ]
+            },
+            "created_at": {
+                "type": "string",
+                "format": "date-time"
             }
         },
         "additionalProperties": false,
         "required": [
             "bio",
             "bot",
+            "created_at",
             "discriminator",
             "id",
             "premium_since",
@@ -16594,6 +15644,10 @@
                     "null",
                     "integer"
                 ]
+            },
+            "created_at": {
+                "type": "string",
+                "format": "date-time"
             }
         },
         "additionalProperties": false,
@@ -17573,12 +16627,6 @@
                 "type": "integer",
                 "default": 0
             },
-            "federated_instance": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
             "default_thread_rate_limit_per_user": {
                 "type": "integer",
                 "default": 0
@@ -17611,17 +16659,6 @@
                 "type": [
                     "null",
                     "string"
-                ]
-            },
-            "e2ee_enabled_at": {
-                "anyOf": [
-                    {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    {
-                        "type": "null"
-                    }
                 ]
             },
             "default_reaction_emoji": {
@@ -18040,45 +17077,6 @@
             },
             "avatar_decoration_id": {
                 "type": "string"
-            },
-            "federated_instance": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "remote_badges": {
-                "anyOf": [
-                    {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "id": {
-                                    "type": "string"
-                                },
-                                "kind": {
-                                    "type": "string"
-                                },
-                                "description": {
-                                    "type": "string"
-                                },
-                                "icon": {
-                                    "type": "string"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "description",
-                                "id",
-                                "kind"
-                            ]
-                        }
-                    },
-                    {
-                        "type": "null"
-                    }
-                ]
             },
             "tag": {
                 "type": "string"
@@ -18779,6 +17777,19 @@
                     }
                 },
                 "additionalProperties": false
+            },
+            "orb_achievements": {
+                "$ref": "#/definitions/Record%3Cstring%2C%7Bclaimed_at%3Astring%3Bamount%3Anumber%3B%7D%3E"
+            },
+            "checkpoint_character": {
+                "anyOf": [
+                    {
+                        "$ref": "#/definitions/Record%3Cstring%2Cstring%7Cnumber%7Cboolean%7Cnull%3E"
+                    },
+                    {
+                        "type": "null"
+                    }
+                ]
             },
             "harvest": {
                 "$ref": "#/definitions/HarvestRecord"
@@ -19605,24 +18616,6 @@
                 "type": "boolean",
                 "default": false
             },
-            "global_discovery": {
-                "type": "boolean",
-                "default": false
-            },
-            "global_discovery_hidden": {
-                "type": "boolean",
-                "default": false
-            },
-            "global_discovery_verified": {
-                "type": "boolean",
-                "default": false
-            },
-            "federated_instance": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
             "vanity_url_code": {
                 "type": [
                     "null",
@@ -19740,9 +18733,6 @@
             "discovery_weight",
             "emojis",
             "features",
-            "global_discovery",
-            "global_discovery_hidden",
-            "global_discovery_verified",
             "id",
             "invites",
             "members",
@@ -21902,22 +20892,6 @@
                     "$ref": "#/definitions/MessageSnapshot"
                 }
             },
-            "encrypted": {
-                "anyOf": [
-                    {
-                        "$ref": "#/definitions/E2eeEnvelope"
-                    },
-                    {
-                        "type": "null"
-                    }
-                ]
-            },
-            "authorship": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
             "soundboard_sounds": {
                 "anyOf": [
                     {
@@ -22354,7 +21328,6 @@
             61,
             62,
             63,
-            1000,
             255
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
@@ -23482,111 +22455,6 @@
             21,
             22,
             23
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeEnvelope": {
-        "type": "object",
-        "properties": {
-            "v": {
-                "type": "integer"
-            },
-            "alg": {
-                "type": "string"
-            },
-            "sender_device": {
-                "type": "string"
-            },
-            "mid": {
-                "type": "string"
-            },
-            "iv": {
-                "type": "string"
-            },
-            "ct": {
-                "type": "string"
-            },
-            "keys": {
-                "type": "array",
-                "items": {
-                    "$ref": "#/definitions/E2eeEnvelopeKey"
-                }
-            },
-            "backup": {
-                "type": "array",
-                "items": {
-                    "$ref": "#/definitions/E2eeEnvelopeBackupKey"
-                }
-            },
-            "mentions": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                }
-            },
-            "sig": {
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "alg",
-            "ct",
-            "iv",
-            "keys",
-            "sender_device",
-            "sig",
-            "v"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeEnvelopeKey": {
-        "type": "object",
-        "properties": {
-            "user_id": {
-                "type": "string"
-            },
-            "device_id": {
-                "type": "string"
-            },
-            "prekey_id": {
-                "type": "integer"
-            },
-            "enc": {
-                "type": "string"
-            },
-            "wrapped": {
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "device_id",
-            "enc",
-            "prekey_id",
-            "user_id",
-            "wrapped"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeEnvelopeBackupKey": {
-        "type": "object",
-        "properties": {
-            "user_id": {
-                "type": "string"
-            },
-            "enc": {
-                "type": "string"
-            },
-            "wrapped": {
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "enc",
-            "user_id",
-            "wrapped"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
@@ -25797,9 +24665,6 @@
             "webhook": {
                 "$ref": "#/definitions/PublicMessageWebhook"
             },
-            "encrypted": {
-                "$ref": "#/definitions/E2eeEnvelope"
-            },
             "soundboard_sounds": {
                 "type": "array",
                 "items": {
@@ -26071,12 +24936,6 @@
     "DmChannelDTO": {
         "type": "object",
         "properties": {
-            "e2ee_enabled_at": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
             "flags": {
                 "type": "integer"
             },
@@ -26122,7 +24981,6 @@
         },
         "additionalProperties": false,
         "required": [
-            "e2ee_enabled_at",
             "flags",
             "icon",
             "id",
@@ -26557,48 +25415,6 @@
             "enabled",
             "limit",
             "window"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeLimits": {
-        "type": "object",
-        "properties": {
-            "trustServerByDefault": {
-                "type": "boolean",
-                "default": true
-            },
-            "maxEnvelopeBytes": {
-                "type": "integer"
-            },
-            "maxEnvelopeDevices": {
-                "type": "integer",
-                "default": 256
-            },
-            "pendingDeviceTtlHours": {
-                "type": "integer"
-            },
-            "deviceRegistrationsPerHour": {
-                "type": "integer",
-                "default": 30
-            },
-            "deviceUpdatesPerHour": {
-                "type": "integer",
-                "default": 60
-            },
-            "keyQueriesPerMinute": {
-                "type": "integer",
-                "default": 60
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "deviceRegistrationsPerHour",
-            "deviceUpdatesPerHour",
-            "keyQueriesPerMinute",
-            "maxEnvelopeBytes",
-            "maxEnvelopeDevices",
-            "pendingDeviceTtlHours",
-            "trustServerByDefault"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },
@@ -27478,163 +26294,6 @@
         "required": [
             "id",
             "name"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeDeviceSignature": {
-        "type": "object",
-        "properties": {
-            "device_id": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "identity_signature": {
-                "maxLength": 256,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "device_id",
-            "identity_signature"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeBackupMode": {
-        "enum": [
-            "password",
-            "recovery"
-        ],
-        "type": "string",
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeBackupKdf": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "enum": [
-                    "argon2id",
-                    "hkdf-sha256"
-                ],
-                "type": "string"
-            },
-            "memory": {
-                "type": "integer"
-            },
-            "iterations": {
-                "type": "integer"
-            },
-            "parallelism": {
-                "type": "integer"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "name"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeBackupKeyEntry": {
-        "type": "object",
-        "properties": {
-            "message_id": {
-                "maxLength": 64,
-                "type": "string"
-            },
-            "enc": {
-                "maxLength": 256,
-                "type": "string"
-            },
-            "wrapped": {
-                "maxLength": 256,
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "enc",
-            "message_id",
-            "wrapped"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeLinkStage": {
-        "enum": [
-            "approve",
-            "cancel",
-            "deny",
-            "invite",
-            "offer",
-            "request",
-            "reveal"
-        ],
-        "type": "string",
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeDeviceStatus": {
-        "enum": [
-            "active",
-            "pending",
-            "revoked"
-        ],
-        "type": "string",
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeDeviceSession": {
-        "type": "object",
-        "properties": {
-            "signed_in": {
-                "type": "boolean"
-            },
-            "last_seen": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "os": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "browser": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            },
-            "location": {
-                "type": [
-                    "null",
-                    "string"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "browser",
-            "last_seen",
-            "location",
-            "os",
-            "signed_in"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
-    },
-    "E2eeSignedKey": {
-        "type": "object",
-        "properties": {
-            "public_key": {
-                "type": "string"
-            },
-            "signature": {
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "public_key",
-            "signature"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
     },

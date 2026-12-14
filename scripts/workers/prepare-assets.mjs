@@ -71,7 +71,6 @@ const isTemplate = (name) => name.endsWith(".html");
 placeTree(path.join(ASSETS, "public"), "assets", (name) => !isTemplate(name));
 placeTree(path.join(ASSETS, "public", "admin"), "admin", (name) => !isTemplate(name));
 placeTree(path.join(ASSETS, "public", "developers"), "developers", (name) => !isTemplate(name));
-place(path.join(ASSETS, "public", "e2ee", "sw.js"), "e2ee-sw.js");
 place(path.join(ASSETS, "public", "notifications", "sw.js"), "notifications-sw.js");
 
 const vencordScript = path.join(VENCORD, "vencord.js");
@@ -147,7 +146,7 @@ if (mutableRoots.size + 6 <= 100) {
     headers.push("  Cache-Control: public, max-age=31536000, immutable");
     for (const rule of [...mutableRoots].sort()) headers.push("", rule, "  ! Cache-Control", "  Cache-Control: no-cache");
 } else console.warn(`[prepare-assets] ${mutableRoots.size} unhashed asset paths do not fit in the 100 _headers rules, every asset is revalidated`);
-headers.push("", "/e2ee-sw.js", "  Cache-Control: no-cache", "  Service-Worker-Allowed: /", "", "/notifications-sw.js", "  Cache-Control: no-cache");
+headers.push("", "/notifications-sw.js", "  Cache-Control: no-cache");
 headers.push("", "/admin/*", "  Cache-Control: no-cache", "", "/developers/*", "  Cache-Control: no-cache", "", "/vendor/*", "  Cache-Control: no-cache");
 fs.writeFileSync(path.join(OUT, "_headers"), `${headers.join("\n")}\n`);
 

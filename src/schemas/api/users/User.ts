@@ -66,6 +66,7 @@ export interface PartialUser {
     accent_color?: number | null;
     public_flags?: number;
     avatar_corner_radius?: number | null;
+    created_at?: Date;
 }
 
 export interface AvatarDecorationData {
@@ -133,6 +134,7 @@ export enum PublicUserEnum {
     collectibles,
     primary_guild,
     avatar_corner_radius,
+    created_at,
 }
 export type PublicUserKeys = keyof typeof PublicUserEnum;
 

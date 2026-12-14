@@ -57,7 +57,7 @@ export const homePage = (origin?: string) => {
         ],
         [
             "Who can read my messages?",
-            `<p>Direct messages and group DMs are end-to-end encrypted. Your browser encrypts them before they leave your device, so the server only stores ciphertext it can't read. Messages in server channels aren't end-to-end encrypted, and the people who run ${name} can access them.</p>`,
+            `<p>Messages are stored on the server, and the people who run ${name} can access them, like on any chat service. Only share what you're comfortable sharing.</p>`,
         ],
         [
             "Is there a desktop or mobile app?",

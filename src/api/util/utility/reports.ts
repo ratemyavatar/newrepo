@@ -1,13 +1,9 @@
 import { HTTPError } from "lambert-server/HTTPError";
 import { In, IsNull, LessThan, MoreThan } from "typeorm";
-import { createDecipheriv } from "node:crypto";
 import { Application, Channel, Guild, GuildScheduledEvent, Member, Message, Recipient, Report, ReportSnapshot, StageInstance, User, UserViolation } from "@spacebar/database";
 import { ChannelType, CreateReportSchema, ReportMenuType } from "@spacebar/schemas";
 import { DiscordApiErrors, getPermission, getUrlSignature, NewUrlSignatureData } from "@spacebar/util";
 import { snapshotWidget } from "../handlers/ApplicationWidgets";
-import { e2eeDevicesOf, verifyEd25519 } from "./e2ee";
-import { canonicalOf, localReferences } from "./federationIds";
-import { automodVerifiedReport } from "./instanceAutomod";
 
 import { getReportingMenu } from "./reportMenus";
 
@@ -39,61 +35,6 @@ const pickAuthor = (user: User) => ({
     global_name: user.global_name ?? null,
     avatar: user.avatar ?? null,
 });
-
-type Opened = { verified: boolean; reason?: string; content?: string; files?: string[] };
-
-const openEnvelope = async (message: Message, encodedKey: unknown): Promise<Opened> => {
-    const envelope = message.encrypted;
-    if (!envelope) return { verified: false };
-    const key = typeof encodedKey === "string" && /^[\w-]{43}$/.test(encodedKey) ? Buffer.from(encodedKey, "base64url") : null;
-    if (key?.length !== 32) return { verified: false, reason: "The reporter's client didn't share the key for this message." };
-    const { author_id, channel_id } = message;
-    if (!author_id || !channel_id) return { verified: false, reason: "The message has no author." };
-    const device = (await e2eeDevicesOf([author_id], { channel_id })).find((candidate) => candidate.id === envelope.sender_device && candidate.user_id === author_id);
-    if (!device) return { verified: false, reason: "The device that sent this message no longer exists." };
-    if (device.revoked_at && message.timestamp && message.timestamp >= device.revoked_at) return { verified: false, reason: "This message was sent from a removed device." };
-    const ids = await (async () => {
-        if (envelope.v !== 2) return { channel: channel_id, author: author_id, mid: message.id };
-        const [channel, author, mid] = await Promise.all([canonicalOf(channel_id), canonicalOf(author_id), canonicalOf(message.id)]);
-        return { channel, author, mid };
-    })().catch(() => null);
-    if (!ids) return { verified: false, reason: "This message came from a conversation across instances, and this instance can't name it." };
-    if (envelope.mid && envelope.mid !== ids.mid) return { verified: false, reason: "The envelope belongs to another message." };
-    const bind = envelope.mid ? `m:${envelope.mid}` : `n:${message.nonce ?? ""}`;
-    const signed = [
-        "fosscord-e2ee/v1/sig",
-        ids.channel,
-        ids.author,
-        bind,
-        envelope.v,
-        envelope.alg,
-        envelope.sender_device,
-        envelope.mid ?? null,
-        envelope.iv,
-        envelope.ct,
-        [...envelope.keys].sort((a, b) => (a.device_id < b.device_id ? -1 : 1)).map((k) => [k.user_id, k.device_id, k.prekey_id, k.enc, k.wrapped]),
-        ...(envelope.backup ? [[...envelope.backup].sort((a, b) => (a.user_id < b.user_id ? -1 : 1)).map((b) => [b.user_id, b.enc, b.wrapped])] : []),
-        ...(envelope.mentions ? [{ mentions: [...envelope.mentions].sort() }] : []),
-    ];
-    if (!verifyEd25519(device.signing_key, JSON.stringify(signed), envelope.sig)) return { verified: false, reason: "The sender's signature on this message doesn't check out." };
-    try {
-        const sealed = Buffer.from(envelope.ct, "base64url");
-        const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(envelope.iv, "base64url"));
-        decipher.setAAD(Buffer.from(`fosscord-e2ee/v1/msg\n${ids.channel}\n${ids.author}\n${envelope.sender_device}\n${bind}`));
-        decipher.setAuthTag(sealed.subarray(-16));
-        const payload = JSON.parse(Buffer.concat([decipher.update(sealed.subarray(0, -16)), decipher.final()]).toString("utf8"));
-        const text = typeof payload?.content === "string" ? payload.content : "";
-        return {
-            verified: true,
-            content: (envelope.v === 2 ? await localReferences(text) : text).slice(0, 4000),
-            files: Array.isArray(payload?.attachments)
-                ? payload.attachments.flatMap((file: { filename?: unknown }) => (typeof file?.filename === "string" ? [file.filename.slice(0, 200)] : [])).slice(0, 10)
-                : [],
-        };
-    } catch {
-        return { verified: false, reason: "The shared key doesn't open this message." };
-    }
-};
 
 const canView = (userId: string, guildId: string | null | undefined, channelId: string) =>
     getPermission(userId, guildId ?? undefined, channelId)
@@ -159,13 +100,6 @@ export async function createReport(type: string, body: CreateReportSchema, repor
             embeds: message.embeds?.length ?? 0,
             sent_at: message.timestamp?.toISOString(),
         };
-        if (message.encrypted) {
-            const opened = await openEnvelope(message, body.e2ee_content_key);
-            snapshot.content = opened.verified ? opened.content : (message.content ?? "");
-            snapshot.attachments = [];
-            snapshot.encrypted = { verified: opened.verified, ...(opened.reason && { reason: opened.reason }), ...(opened.files?.length && { files: opened.files }) };
-        }
-        const contextKeys = body.e2ee_context_keys && typeof body.e2ee_context_keys === "object" ? body.e2ee_context_keys : {};
         const [before, after] = await Promise.all([
             Message.find({
                 where: { channel_id: claimed.channel_id, id: LessThan(message.id) },
@@ -183,16 +117,14 @@ export async function createReport(type: string, body: CreateReportSchema, repor
         const later = new Set(after.map((entry) => entry.id));
         snapshot.context = await Promise.all(
             [...before.reverse(), ...after].map(async (entry) => {
-                const opened = entry.encrypted ? await openEnvelope(entry, contextKeys[entry.id]) : null;
                 return {
                     id: entry.id,
                     type: entry.type,
                     author: entry.author ? pickAuthor(entry.author) : undefined,
-                    content: (opened ? (opened.content ?? "") : (entry.content ?? "")).slice(0, 2000),
+                    content: (entry.content ?? "").slice(0, 2000),
                     sent_at: entry.timestamp?.toISOString(),
-                    files: opened ? (opened.files?.length ?? 0) : (entry.attachments?.length ?? 0),
+                    files: entry.attachments?.length ?? 0,
                     embeds: entry.embeds?.length ?? 0,
-                    ...(opened && { encrypted: { verified: opened.verified } }),
                     after: later.has(entry.id),
                 };
             }),
@@ -289,23 +221,9 @@ export async function createReport(type: string, body: CreateReportSchema, repor
         duplicate.elements = report.elements;
         duplicate.reason = report.reason;
         duplicate.snapshot = report.snapshot;
-        return actOnVerifiedReport(await duplicate.save());
+        return duplicate.save();
     }
-    return actOnVerifiedReport(await report.save());
-}
-
-async function actOnVerifiedReport(report: Report) {
-    const snapshot = report.snapshot;
-    if (snapshot?.encrypted?.verified && snapshot.content && report.reported_user_id && report.message_id)
-        await automodVerifiedReport({
-            report_id: report.id,
-            user_id: report.reported_user_id,
-            content: snapshot.content,
-            guild_id: report.guild_id,
-            channel_id: report.channel_id,
-            message_id: report.message_id,
-        }).catch((error) => console.error("[Automod] couldn't act on a verified report", error));
-    return report;
+    return report.save();
 }
 
 export async function describeReports(reports: Report[], viewer: { ip?: string; userAgent?: string } = {}) {

@@ -11,16 +11,13 @@ import {
     spamAttachmentHashes,
 } from "@spacebar/api/util";
 import { route, parsePayloadJson } from "@spacebar/api/middlewares";
-import { relayedAuthorship } from "@spacebar/api/util/utility/federationAuthorship";
-import { Application, Attachment, Channel, GuildInsights, Member, Message, ReadState, Recipient, User, Webhook } from "@spacebar/database";
+import { Application, Attachment, Channel, GuildInsights, Message, ReadState, Recipient, User, Webhook } from "@spacebar/database";
 import {
     Config,
     DiscordApiErrors,
-    emitEvent,
     FieldErrors,
     getPermission,
     getUrlSignature,
-    MessageCreateEvent,
     NewUrlSignatureData,
     NewUrlUserSignatureData,
     Rights,
@@ -39,7 +36,6 @@ import {
     isTextChannel,
     MessageCreateSchema,
     PartialUser,
-    PollAnswerCount,
     PublicMessage,
     PublicUser,
     PublicUserProjection,
@@ -277,7 +273,7 @@ export const messageUpload = multer({
 
  https://discord.com/developers/docs/resources/channel#create-message
  TODO: text channel slowdown (per-user and across-users)
- Q: trim and replace message content and every embed field A: NO, given this cannot be implemented in E2EE channels
+ Q: trim and replace message content and every embed field A: NO
  TODO: only dispatch notifications for mentions denoted in allowed_mentions
 **/
 // Send message
@@ -382,7 +378,7 @@ router.post(
         assertNoHarmfulLinks(body.content);
         const files = (req.files as Express.Multer.File[]) ?? [];
         await enforceQuarantine(
-            { user_id: req.user_id, federated: !!req.user?.federated_instance, bot: req.user_bot, system: req.user?.system, rights: req.rights },
+            { user_id: req.user_id, bot: req.user_bot, system: req.user?.system, rights: req.rights },
             {
                 content: body.content,
                 attachments: files.length + (body.attachments?.length ?? 0),
@@ -403,7 +399,6 @@ router.post(
             system: req.user?.system,
             account: req.user,
             knownRecipient: channel.type === ChannelType.DM && !dmViaGuilds.length,
-            encrypted: !!body.encrypted,
             attachments: spamAttachmentHashes(attachmentFacts),
         });
         if (channel.guild_id)
@@ -431,7 +426,6 @@ router.post(
             attachments,
             permission: req.permission,
             attachmentHashes: attachmentFacts.map((fact) => fact.hash),
-            authorship: relayedAuthorship(req),
         });
         if (dmViaGuilds.length) {
             const recipient = channel.recipients?.find((r) => r.user_id !== req.user_id)?.user_id;

@@ -8,7 +8,7 @@
     "assets/public/admin/admin.js",
     "client/plugins"
   ],
-  "scope_note": "Server operations inventoried exhaustively from generated OpenAPI. Native static and directly returned template URL builders are extracted separately, with plugin/E2EE literal route calls. Arbitrary function-built URLs, lazy client code and external client services are not fully enumerated. Covered means explicit matching admin operation; partial and missing are conservative classifications requiring deeper route-by-route verification. Protected flows do not authorize impersonation or secret access.",
+  "scope_note": "Server operations inventoried exhaustively from generated OpenAPI. Native static and directly returned template URL builders are extracted separately, with plugin literal route calls. Arbitrary function-built URLs, lazy client code and external client services are not fully enumerated. Covered means explicit matching admin operation; partial and missing are conservative classifications requiring deeper route-by-route verification. Protected flows do not authorize impersonation or secret access.",
   "counts": {
     "server_operations": 736,
     "admin_operations": 73,
@@ -1196,126 +1196,6 @@
       "admin_coverage": "missing",
       "target_user_relevant": true,
       "evidence": "No direct target-user admin equivalent verified"
-    },
-    {
-      "method": "POST",
-      "path": "/api/users/@me/e2ee/link/",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "GET",
-      "path": "/api/users/@me/e2ee/",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "POST",
-      "path": "/api/users/@me/e2ee/password",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "POST",
-      "path": "/api/users/@me/e2ee/reset",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/users/@me/e2ee/identity",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "GET",
-      "path": "/api/users/@me/e2ee/devices/",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "POST",
-      "path": "/api/users/@me/e2ee/devices/",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/users/@me/e2ee/devices/{device_id}/prekey",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/users/@me/e2ee/devices/{device_id}",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "POST",
-      "path": "/api/users/@me/e2ee/backup/keys/query/",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "POST",
-      "path": "/api/users/@me/e2ee/backup/keys/",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "GET",
-      "path": "/api/users/@me/e2ee/backup/",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/users/@me/e2ee/backup/",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/users/@me/e2ee/backup/",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/users/@me/e2ee/backup/trust",
-      "category": "user security",
-      "admin_coverage": "protected",
-      "target_user_relevant": true,
-      "evidence": "Account owner cryptographic and authentication flow; admin can revoke sessions/reset MFA or initiate password reset, without secret access"
     },
     {
       "method": "POST",
@@ -3902,14 +3782,6 @@
       "evidence": "No exact admin equivalent verified"
     },
     {
-      "method": "POST",
-      "path": "/api/e2ee/keys/query/",
-      "category": "instance feature",
-      "admin_coverage": "missing",
-      "target_user_relevant": false,
-      "evidence": "No exact admin equivalent verified"
-    },
-    {
       "method": "GET",
       "path": "/api/download/",
       "category": "instance feature",
@@ -4632,22 +4504,6 @@
     {
       "method": "PATCH",
       "path": "/api/channels/{channel_id}/explicit-media/",
-      "category": "channel administration",
-      "admin_coverage": "partial",
-      "target_user_relevant": false,
-      "evidence": "Admin channel creation/editing exists; native messages, permissions, threads, forum configuration not fully mirrored"
-    },
-    {
-      "method": "GET",
-      "path": "/api/channels/{channel_id}/e2ee/",
-      "category": "channel administration",
-      "admin_coverage": "partial",
-      "target_user_relevant": false,
-      "evidence": "Admin channel creation/editing exists; native messages, permissions, threads, forum configuration not fully mirrored"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/channels/{channel_id}/e2ee/",
       "category": "channel administration",
       "admin_coverage": "partial",
       "target_user_relevant": false,
@@ -6908,54 +6764,6 @@
       "line": 79,
       "path_expression": "/guilds/templates/${encodeURIComponent(template.code)}",
       "method": "POST"
-    },
-    {
-      "source": "client/e2ee/src/engine.ts",
-      "line": 679,
-      "path_expression": "/users/@me/e2ee/devices/${this.device.deviceId}/prekey",
-      "method": "UNKNOWN"
-    },
-    {
-      "source": "client/e2ee/src/engine.ts",
-      "line": 820,
-      "path_expression": "/users/@me/e2ee/reset",
-      "method": "UNKNOWN"
-    },
-    {
-      "source": "client/e2ee/src/engine.ts",
-      "line": 833,
-      "path_expression": "/users/@me/e2ee/devices/${deviceId}",
-      "method": "UNKNOWN"
-    },
-    {
-      "source": "client/e2ee/src/engine.ts",
-      "line": 1167,
-      "path_expression": "/users/@me/e2ee/backup/keys",
-      "method": "UNKNOWN"
-    },
-    {
-      "source": "client/e2ee/src/index.ts",
-      "line": 154,
-      "path_expression": "/users/@me/e2ee/password",
-      "method": "UNKNOWN"
-    },
-    {
-      "source": "client/e2ee/src/index.ts",
-      "line": 170,
-      "path_expression": "/channels/${channelId}/e2ee",
-      "method": "UNKNOWN"
-    },
-    {
-      "source": "client/e2ee/src/hooks.ts",
-      "line": 236,
-      "path_expression": "/channels/${channelId}/messages",
-      "method": "UNKNOWN"
-    },
-    {
-      "source": "client/e2ee/src/link.ts",
-      "line": 160,
-      "path_expression": "/users/@me/e2ee/link",
-      "method": "UNKNOWN"
     }
   ],
   "new_batch_operations": [

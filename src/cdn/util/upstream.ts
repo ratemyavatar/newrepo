@@ -1,4 +1,6 @@
-import { Config, DECORATION_ART_MAX_BYTES, fetchPublicUrl } from "@spacebar/util";
+import { Config, fetchPublicUrl } from "@spacebar/util";
+
+const DECORATION_ART_MAX_BYTES = 10 * 1024 * 1024;
 import { allowsCdnUpstream } from "../../util/config/types/ExternalRequestConfiguration";
 import { Response } from "express";
 import { fileTypeFromBuffer } from "file-type";

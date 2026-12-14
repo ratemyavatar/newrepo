@@ -1,4 +1,4 @@
-import { ConnectedAccount, Invite, Role, Emoji, Channel, User, Sticker, UserSettings, ReadState, PublicThreadMember } from "@spacebar/database";
+import { ConnectedAccount, Invite, Role, Emoji, User, Sticker, UserSettings, ReadState, PublicThreadMember } from "@spacebar/database";
 import {
     Activity,
     Presence,
@@ -25,7 +25,6 @@ import {
     PublicUser,
     PublicVoiceState,
     RelationshipSchema,
-    RelationshipType,
     UserPrivate,
 } from "@spacebar/schemas";
 
@@ -1095,15 +1094,4 @@ export type EVENT =
     | "GUILD_JOIN_REQUEST_DELETE"
     | CUSTOMEVENTS;
 
-export type CUSTOMEVENTS =
-    | "INVALIDATED"
-    | "RATELIMIT"
-    | "SB_SESSION_REMOVE"
-    | "SB_SESSION_CLOSE"
-    | "SB_GUILD_CACHE_INVALIDATE"
-    | "E2EE_DEVICES_UPDATE"
-    | "E2EE_IDENTITY_UPDATE"
-    | "E2EE_TRUST_UPDATE"
-    | "CHANNEL_E2EE_UPDATE"
-    | "E2EE_LINK_REQUEST"
-    | "E2EE_LINK_RESPONSE";
+export type CUSTOMEVENTS = "INVALIDATED" | "RATELIMIT" | "SB_SESSION_REMOVE" | "SB_SESSION_CLOSE" | "SB_GUILD_CACHE_INVALIDATE";

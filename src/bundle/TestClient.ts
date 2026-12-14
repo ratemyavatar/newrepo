@@ -20,18 +20,13 @@ import {
 import { sendMobileBundle } from "./MobileBundle";
 import { compressedStatic } from "../util/util/CompressedStatic";
 import { inviteCodeFromPath, invitePage } from "@spacebar/api/util";
-import { instanceId } from "@spacebar/api/util/utility/federation";
 import { publishedGuildFromSlug, renderServerWebPage, serverWebPageSlug } from "@spacebar/api/util/utility/serverWebPage";
-import { User } from "@spacebar/database";
-import { IsNull } from "typeorm";
 import {
     appIconPng,
     appIconUrl,
     appManifest,
     brandImageUrls,
     brandPage,
-    escapeHtml,
-    instanceName,
     Config,
     DEFAULT_ICON_FILE,
     DEFAULT_FAVICON_FILE,
@@ -161,10 +156,7 @@ export function TestClientAssets(app: Application) {
     });
     app.get("/e2ee-sw.js", (req, res) => {
         res.set({ "Cache-Control": "no-cache", "Service-Worker-Allowed": "/" });
-        return res.type("js").sendFile(path.join(ASSET_FOLDER_PATH, "public", "e2ee", "sw.js"), {
-            cacheControl: false,
-            dotfiles: "allow",
-        });
+        return res.type("js").send(RETIRED_SERVICE_WORKER);
     });
     app.get("/mobile/meowcord.js", sendMobileBundle);
     app.get("/notifications-sw.js", (req, res) => {
@@ -187,6 +179,10 @@ export function TestClientAssets(app: Application) {
     });
 }
 
+const RETIRED_SERVICE_WORKER = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.registration.unregister().then(() => self.clients.matchAll({ type: "window" })).then((clients) => clients.forEach((client) => client.navigate(client.url)))));
+`;
+
 const buildHtml = () => {
     const source = fs.readFileSync(path.join(CACHE_PATH, "index.html"), "utf8");
     const { client } = Config.get();
@@ -198,7 +194,6 @@ const buildHtml = () => {
     const images = brandImageUrls();
     const env = clientEnvScript(baseGlobalEnv(sandbox.window.GLOBAL_ENV ?? {}), {
         instanceName: client.instanceName,
-        instanceId: instanceId(),
         activityApplicationHost: client.activityApplicationHost,
         loadingTips: client.loadingTips,
         loadingSvg: client.loadingSvg,
@@ -206,7 +201,6 @@ const buildHtml = () => {
         logo: images.logo,
         helpUrl: helpUrl(),
         allowSlowmodeBypass: Config.get().limits.channel.allowSlowmodeBypass === true,
-        e2eeTrustServer: Config.get().limits.e2ee.trustServerByDefault !== false,
         maxGroupDmRecipients: Config.get().limits.channel.maxGroupDmRecipients,
         emailRequired: Config.get().register.email.required === true,
         joinReason: joinReasonEnv(),
@@ -235,22 +229,6 @@ const clientRoots = () => {
     const entry = html.match(/src="\/assets\/(web\.[0-9a-f]+\.js)"/)?.[1];
     if (!entry) return null;
     return clientRootsFromEntry(fs.readFileSync(path.join(CACHE_PATH, entry), "utf8"));
-};
-
-const FRIEND_NAME = /^[\p{L}\p{N}_.-]{1,32}$/u;
-
-const renderAddFriend = (origin: string, name: string) => {
-    const handle = `${name}@${instanceId() ?? new URL(origin).host}`;
-    const preview = openGraphTags(origin, {
-        title: `Add ${name} on ${instanceName()}`,
-        description: `Add ${handle} as a friend from any instance.`,
-        url: `/add/${encodeURIComponent(name)}`,
-    });
-    return brandPage(fs.readFileSync(path.join(ASSET_FOLDER_PATH, "public", "add-friend.html"), "utf8"))
-        .replace("__OPEN_GRAPH__", preview)
-        .replaceAll("__FRIEND_NAME__", escapeHtml(name))
-        .replaceAll("__FRIEND_HANDLE__", escapeHtml(handle))
-        .replaceAll("__OPEN_HREF__", escapeHtml(`/channels/@me?add=${encodeURIComponent(name)}`));
 };
 
 const renderNotFound = () => brandPage(fs.readFileSync(path.join(ASSET_FOLDER_PATH, "public", "not-found.html"), "utf8"));
@@ -283,7 +261,6 @@ export default function TestClient(app: Application) {
             helpUrl(),
             Config.get().limits.channel.maxGroupDmRecipients,
             Config.get().limits.channel.allowSlowmodeBypass,
-            Config.get().limits.e2ee.trustServerByDefault,
             Config.get().register.email.required,
             Config.get().register.joinReason,
             Config.get().register.requireApproval,
@@ -320,18 +297,6 @@ export default function TestClient(app: Application) {
             .map((x) => fs.statSync(x, { throwIfNoEntry: false })?.mtimeMs ?? 0)
             .join();
     let stamp = DEVELOPMENT ? sourceStamp() : "";
-
-    app.get("/add/:name", async (req, res, next) => {
-        const name = String(req.params.name);
-        if (!Config.get().federation.enabled || !FRIEND_NAME.test(name)) return next();
-        const user = await User.findOne({ where: { username: name, federated_instance: IsNull(), bot: false, deleted: false }, select: { id: true, username: true } }).catch(
-            () => null,
-        );
-        if (!user) return next();
-        res.set("Cache-Control", "no-cache")
-            .type("html")
-            .send(renderAddFriend(requestOrigin(req), name));
-    });
 
     app.get("/:code", (req, res, next) => {
         const inviteHost = Config.get().general.inviteHost?.trim().toLowerCase();

@@ -27,7 +27,7 @@
     {
       id: "messages",
       title: "Messages sent",
-      hint: "Messages from local and federated accounts",
+      hint: "Messages sent on this instance",
       metrics: ["messages"],
       noun: ["message", "messages"],
     },
@@ -62,14 +62,6 @@
       metrics: ["automod_actions"],
       noun: ["action", "actions"],
       access: "reports",
-    },
-    {
-      id: "federation",
-      title: "Federation",
-      hint: "New ids this instance learned from each instance, a measure of incoming traffic",
-      metrics: ["federation"],
-      noun: ["new id", "new ids"],
-      access: "operator",
     },
     {
       id: "storage",
@@ -163,7 +155,6 @@
 
   const seriesLabel = (chart, series) => {
     if (chart.labels?.[series.key]) return chart.labels[series.key];
-    if (series.key === "other") return `${fmtNumber(series.instances ?? 0)} other instances`;
     return series.key;
   };
 
@@ -578,8 +569,6 @@
             <div class="card stat stat-trend"><span class="stat-label">Loading trends…</span></div>
           </div>
           <div class="stats stats-small">
-            ${o.counts.remote_users ? total("Users from other instances", fmtCount(o.counts.remote_users), o.access.users ? "#/users/remote" : null) : ""}
-            ${o.counts.remote_guilds ? total("Servers on other instances", fmtCount(o.counts.remote_guilds), o.access.guilds ? "#/guilds/remote" : null) : ""}
             ${total("Memberships", fmtCount(o.counts.members))}
             ${total("Disabled accounts", fmtCount(o.counts.disabled_users), o.access.users ? "#/users" : null)}
             ${total("Open incidents", fmtCount(o.counts.open_incidents), o.access.status ? "#/status" : null)}

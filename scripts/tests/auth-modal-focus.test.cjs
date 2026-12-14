@@ -1,4 +1,3 @@
-const { sourceMarker } = require("./helpers/source-marker.cjs");
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const fs = require("node:fs");
@@ -223,78 +222,6 @@ for (const browserName of ["chromium", "webkit"]) {
                             ),
                             scrollState,
                         );
-                    } finally {
-                        await page.close();
-                    }
-                }
-            }
-        } finally {
-            await browser.close();
-        }
-    });
-}
-
-const portalSource = fs.readFileSync("assets/public/developers/portal.js", "utf8");
-const confirmSource = portalSource.slice(sourceMarker(portalSource, "    const confirmDialog ="), sourceMarker(portalSource, "    const switchRow ="));
-const uiSource = fs.readFileSync("client/e2ee/src/ui.ts", "utf8");
-const dialogSource = require("typescript").transpileModule(uiSource.slice(sourceMarker(uiSource, "    const dialog ="), sourceMarker(uiSource, "    const field =")), {
-    compilerOptions: { target: require("typescript").ScriptTarget.ES2022 },
-}).outputText;
-for (const browserName of ["chromium", "webkit"]) {
-    test(`${browserName} existing portal and encryption dialog factories restore their opener`, {
-        skip: !playwright || (browserName === "chromium" && !fs.existsSync(executablePath)),
-        timeout: 120000,
-    }, async () => {
-        const browser = await playwright[browserName].launch(browserName === "chromium" ? { executablePath, headless: true } : { headless: true });
-        try {
-            for (const kind of ["portal", "encryption"]) {
-                for (const scenario of kind === "portal" ? ["confirm", "cancel", "escape"] : ["close", "escape", "backdrop", "locked", "nested", "animated-close"]) {
-                    const page = await browser.newPage();
-                    const errors = [];
-                    page.on("pageerror", (error) => errors.push(error.message));
-                    try {
-                        await page.setContent('<!doctype html><button id="opener">Open dialog</button>');
-                        if (kind === "portal")
-                            await page.addScriptTag({
-                                content: `const el=(tag,props,...children)=>{const node=document.createElement(tag);for(const [name,value] of Object.entries(props))node.setAttribute(name,value);node.append(...children);return node;};${confirmSource};document.querySelector("#opener").onclick=()=>{window.confirmResult=undefined;confirmDialog({title:"Fixture confirmation",body:"Fixture action",action:"Confirm"}).then(value=>window.confirmResult=value);};`,
-                            });
-                        else
-                            await page.addScriptTag({
-                                content: `const escape=value=>value;const t=value=>value;const svg=()=>"";const CLOSE_PATH="";const reducedMotion=()=>${scenario !== "animated-close"};${dialogSource};document.querySelector("#opener").onclick=()=>{window.fixtureDialog=dialog("Fixture encryption",(body,actions,handle)=>{const confirm=document.createElement("button");confirm.textContent="Confirm";confirm.onclick=handle.close;actions.append(confirm);return confirm;});};`,
-                            });
-                        if (scenario === "nested")
-                            await page.evaluate(() => {
-                                const parent = document.createElement("dialog");
-                                parent.id = "parent-dialog";
-                                document.body.append(parent);
-                                parent.append(document.querySelector("#opener"));
-                                parent.showModal();
-                            });
-                        await page.locator("#opener").focus();
-                        await page.keyboard.press("Enter");
-                        assert.equal(await page.locator(":modal").count(), scenario === "nested" ? 2 : 1);
-                        if (scenario === "locked") {
-                            await page.evaluate(() => fixtureDialog.setDismissable(false));
-                            await page.keyboard.press("Escape");
-                            await page.mouse.click(4, 4);
-                            assert.equal(await page.locator("dialog.fe2ee-dialog:modal").count(), 1, "Locked encryption dialogs remain required");
-                            await page.getByRole("button", { name: "Confirm", exact: true }).click();
-                        } else if (scenario === "escape") await page.keyboard.press("Escape");
-                        else if (scenario === "backdrop") await page.mouse.click(4, 4);
-                        else
-                            await page
-                                .getByRole("button", {
-                                    name: kind === "encryption" ? "Close" : scenario === "confirm" ? "Confirm" : "Cancel",
-                                    exact: true,
-                                })
-                                .click();
-                        await page.waitForFunction((nested) => document.querySelectorAll(":modal").length === (nested ? 1 : 0), scenario === "nested");
-                        assert.equal(await page.evaluate(() => document.activeElement.id), "opener", `${kind}/${scenario} must restore the focused opener`);
-                        if (kind === "portal") {
-                            await page.waitForFunction(() => typeof confirmResult === "boolean");
-                            assert.equal(await page.evaluate(() => confirmResult), scenario === "confirm");
-                        }
-                        assert.deepEqual(errors, []);
                     } finally {
                         await page.close();
                     }

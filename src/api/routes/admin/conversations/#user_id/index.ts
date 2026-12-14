@@ -6,8 +6,6 @@ import { AdminOfficialMessageCreateSchema, AuditLogEvents, ChannelType } from "@
 import { HTTPError } from "lambert-server/HTTPError";
 import { getSystemAccount, sendSystemDM } from "@spacebar/api/util";
 import { serializeOfficial } from "@spacebar/api/util/utility/announcements";
-import { decryptOfficialMessages, OfficialMessagePayload } from "@spacebar/api/util/utility/officialConversations";
-import { SystemRecipientNotReady } from "@spacebar/api/util/utility/systemEncryption";
 
 const router = Router({ mergeParams: true });
 
@@ -47,42 +45,23 @@ router.get(
         const channel = await conversation(user.id, official.id);
         const before = req.query.before;
         if (before !== undefined && (typeof before !== "string" || !/^\d{1,20}$/.test(before))) throw new HTTPError("Invalid message cursor", 400);
-        const query = Message.createQueryBuilder("message").where("message.channel_id = :channelId", { channelId: channel?.id }).orderBy("message.id", "DESC").take(21);
+        const query = Message.createQueryBuilder("message")
+            .where("message.channel_id = :channelId", { channelId: channel?.id })
+            .leftJoinAndSelect("message.attachments", "attachment")
+            .orderBy("message.id", "DESC")
+            .take(21);
         if (before) query.andWhere("message.id < :before", { before });
         const found = channel ? await query.getMany() : [];
         const rows = found.slice(0, 20);
-        const encryptedRows = rows.filter((message) => message.encrypted);
-        const decrypted = await decryptOfficialMessages(encryptedRows);
-        const payloads = new Map(encryptedRows.map((message, index) => [message.id, decrypted[index]]));
-        const messages = [];
-        for (const message of rows) {
-            try {
-                const result = payloads.get(message.id);
-                if (result?.status === "rejected") throw result.reason;
-                const payload: OfficialMessagePayload = result?.status === "fulfilled" ? result.value : { content: message.content ?? "" };
-                messages.push({
-                    id: message.id,
-                    author_id: message.author_id,
-                    timestamp: message.timestamp,
-                    edited_timestamp: message.edited_timestamp ?? null,
-                    content: payload.content,
-                    readable: true,
-                    attachments: (payload.attachments ?? []).map((file) => ({
-                        filename: typeof file.filename === "string" ? file.filename : "Attachment",
-                        size: Number(file.size) || 0,
-                    })),
-                });
-            } catch {
-                messages.push({
-                    id: message.id,
-                    author_id: message.author_id,
-                    timestamp: message.timestamp,
-                    content: "",
-                    readable: false,
-                    attachments: [],
-                });
-            }
-        }
+        const messages = rows.map((message) => ({
+            id: message.id,
+            author_id: message.author_id,
+            timestamp: message.timestamp,
+            edited_timestamp: message.edited_timestamp ?? null,
+            content: message.content ?? "",
+            readable: true,
+            attachments: (message.attachments ?? []).map((file) => ({ filename: file.filename || "Attachment", size: Number(file.size) || 0 })),
+        }));
         res.json({
             official: serializeOfficial(official),
             user: serializeOfficial(user),
@@ -101,7 +80,7 @@ router.post(
         right: "OPERATOR",
         spacebarOnly: true,
         requestBody: "AdminOfficialMessageCreateSchema",
-        description: "Send one encrypted DM as the official account",
+        description: "Send one DM as the official account",
     }),
     async (req: Request, res: Response) => {
         res.set("Cache-Control", "no-store");
@@ -123,8 +102,6 @@ router.post(
             res.status(201).json({ id: message.id, channel_id: message.channel_id, timestamp: message.timestamp });
         } catch (error) {
             if (!(await Message.exists({ where: { id: messageId } }))) await audit.remove();
-            if (error instanceof SystemRecipientNotReady)
-                throw new HTTPError("This user has not finished setting up private chat. Ask them to sign in and unlock their browser, then retry.", 409);
             throw error;
         }
     },

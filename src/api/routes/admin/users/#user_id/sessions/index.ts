@@ -1,7 +1,7 @@
 import { Request, Response, Router } from "express";
 import { In } from "typeorm";
 import { route } from "@spacebar/api/middlewares";
-import { assertCanViewUser, revokeStaleE2eeDevices } from "@spacebar/api/util";
+import { assertCanViewUser } from "@spacebar/api/util";
 import { Session, User } from "@spacebar/database";
 import { emitEvent, Event } from "@spacebar/util";
 import { AdminSessionsRevokeSchema } from "@spacebar/schemas";
@@ -80,7 +80,6 @@ router.post(
             });
             await User.update({ id: user.id }, { data: { ...data, valid_tokens_since: new Date() } });
         }
-        if (sessions.length) await revokeStaleE2eeDevices(user.id);
         console.log(`[Admin] User ${req.user_id} ended ${sessions.length} session(s) of ${user.id}`);
         res.sendStatus(204);
     },

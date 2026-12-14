@@ -15,7 +15,6 @@ import {
     PublicUser,
     float,
     base64str,
-    E2eeEnvelope,
 } from "@spacebar/schemas";
 
 export type BaseMessageCreateAttachment = {
@@ -128,7 +127,6 @@ export interface MessageCreateSchema {
      * @maxLength 2048
      */
     avatar_url?: string; // Not implemented yet, for webhooks
-    encrypted?: E2eeEnvelope | null;
 }
 
 // TypeScript complains once this is used above

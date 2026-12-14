@@ -4,7 +4,7 @@ import { In, Raw } from "typeorm";
 import { fillComponentMedia, fillMessageUrlEmbeds } from "../utility/EmbedHandlers";
 import { resolveSoundmoji } from "../utility/Soundboard";
 import { enforceMessageAutomod } from "../utility/instanceAutomod";
-import { getDatabase, Application, Attachment, Channel, CloudAttachment, Guild, Member, Message, Role, Sticker, User, Webhook } from "@spacebar/database";
+import { getDatabase, Application, Attachment, Channel, CloudAttachment, Member, Message, Role, Sticker, User, Webhook } from "@spacebar/database";
 import { Stopwatch, Random, normalizeLineEndings } from "@spacebar/extensions";
 import {
     Config,
@@ -48,7 +48,6 @@ import {
 import { scheduleSavedPoll } from "../utility/polls";
 import { assertMessageSlowmode } from "./Slowmode";
 import { downloadRemoteMedia } from "../utility/remoteMedia";
-import { applyE2eeToMessage } from "../utility/e2ee";
 import { addMentions, getMentionedUsers } from "../utility/notifications";
 import { MessageOptionAttachment, MessageOptions } from "@spacebar/util/dtos/MessageOptions";
 
@@ -443,7 +442,6 @@ export async function handleMessage(
         componentsChanged?: boolean;
     } = {},
 ): Promise<Message> {
-    const conf = Config.get();
     if (opts.content !== undefined) opts.content = normalizeLineEndings(opts.content);
     checkMessageLimits(opts);
     if (opts.components && known.componentsChanged !== false) handleComps(opts.components, opts.flags || 0);
@@ -457,7 +455,7 @@ export async function handleMessage(
               });
     if (!channel || !opts.channel_id) throw new HTTPError("Channel not found", 404);
 
-    if (opts.author_id && !opts.webhook_id && !opts.interaction_metadata && !opts.encrypted && [MessageType.DEFAULT, MessageType.REPLY].includes(opts.type ?? MessageType.DEFAULT))
+    if (opts.author_id && !opts.webhook_id && !opts.interaction_metadata && [MessageType.DEFAULT, MessageType.REPLY].includes(opts.type ?? MessageType.DEFAULT))
         await enforceMessageAutomod({
             user_id: opts.author_id,
             text: [opts.content, opts.poll?.question?.text, ...(opts.poll?.answers ?? []).map((answer) => answer.poll_media?.text)].filter(Boolean).join("\n"),
@@ -495,7 +493,6 @@ export async function handleMessage(
     });
     message.channel = channel;
     await processMessageOptionAttachments(opts, message);
-    await applyE2eeToMessage(opts, channel, message);
 
     if (opts.author_id) {
         message.author = await User.findOneOrFail({

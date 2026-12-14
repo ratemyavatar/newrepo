@@ -10,7 +10,7 @@ A link has the form `https://<instance>/register?instance_invite=<code>`. The `f
 
 ## Invites for members
 
-Members make their own links in User Settings, under Invites below Data & Privacy, with a number of uses and an expiry. The page lists their links and the people who joined through them.
+The client has no page for member links, because User Settings is kept to Discord's own pages. Members can still make links through `POST /users/@me/instance-invites` with a number of uses and an expiry, and `GET /users/@me/instance-invites` lists their links and the people who joined through them. Staff make invites on the admin dashboard.
 
 A member's total is the instance default plus any extra invites staff gave them. Each person who joined with one of their invites uses one, and the unused uses of their working links are held back, so a member with 3 invites can make one link for 3 people or 3 links for one each. Revoking an unused link gives its uses back. Staff invites never count against anyone, and bots can't make instance invites.
 

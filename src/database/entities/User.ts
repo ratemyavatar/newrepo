@@ -2,7 +2,7 @@ import { assertIdentityNameAllowed } from "@spacebar/util/util/IdentityModeratio
 import { assertMaxLength, UserFieldCaps } from "@spacebar/util/util/UserFieldCaps";
 import { readAvatarCornerRadius, withAvatarCornerRadius } from "@spacebar/util/util/AvatarCornerRadius";
 import { Request } from "express";
-import { Column, Entity, FindOptionsWhere, ILike, Index, IsNull, JoinColumn, ManyToOne, OneToMany, OneToOne } from "typeorm";
+import { Column, Entity, FindOptionsWhere, ILike, Index, JoinColumn, OneToMany, OneToOne } from "typeorm";
 import { Config, Email, FieldErrors, Snowflake } from "@spacebar/util";
 import { effectivePremiumSince } from "@spacebar/util/util/PremiumTenure";
 import { Stopwatch, trimSpecial, Random } from "@spacebar/extensions";
@@ -28,7 +28,6 @@ import {
     RecentAvatar,
     PublicUser,
     PublicUserProjection,
-    UserFlags,
     UserGuildSettings,
     UserPrivate,
 } from "@spacebar/schemas";
@@ -298,12 +297,6 @@ export class User extends BaseClass {
     @Column({ type: "int8", nullable: true })
     avatar_decoration_id?: string;
 
-    @Column({ type: "varchar", nullable: true })
-    federated_instance?: string | null;
-
-    @Column({ type: "jsonb", nullable: true, select: false })
-    remote_badges?: { id: string; kind: string; description: string; icon?: string }[] | null;
-
     // TODO: I don't like this method?
     validate() {
         if (this.discriminator && this.discriminator !== "0") {
@@ -354,6 +347,7 @@ export class User extends BaseClass {
             banner: this.banner,
             accent_color: this.accent_color,
             public_flags: Number(this.public_flags),
+            ...(this.created_at && { created_at: this.created_at }),
             ...(readAvatarCornerRadius(this.avatar_corner_radius) !== null && { avatar_corner_radius: this.avatar_corner_radius }),
         } satisfies PartialUser;
     }
@@ -456,13 +450,12 @@ export class User extends BaseClass {
     static loginWhere(login: string): FindOptionsWhere<User>[] {
         const tag = login.match(/^(.+)#(\d{4})$/);
         return [
-            { phone: login, federated_instance: IsNull() },
-            { email: login, federated_instance: IsNull() },
+            { phone: login },
+            { email: login },
             {
                 username: ILike((tag?.[1] ?? login).replace(/[\\%_]/g, "\\$&")),
                 discriminator: tag?.[2] ?? "0",
                 bot: false,
-                federated_instance: IsNull(),
             },
         ];
     }

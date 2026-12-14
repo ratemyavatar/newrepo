@@ -17,7 +17,6 @@ export interface ReportSnapshot {
     embeds?: number;
     sent_at?: string;
     name?: string;
-    encrypted?: { verified: boolean; reason?: string; files?: string[] };
     guild_name?: string;
     context?: ReportContextMessage[];
 }
@@ -30,7 +29,6 @@ export interface ReportContextMessage {
     sent_at?: string;
     files: number;
     embeds: number;
-    encrypted?: { verified: boolean };
     after: boolean;
 }
 

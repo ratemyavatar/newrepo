@@ -1,11 +1,23 @@
 import { Request } from "express";
-import { IsNull, Not } from "typeorm";
-import { QuestUserStatus, User } from "@spacebar/database";
-import { badgeStats, Config, DiscordApiErrors, requestOrigin } from "@spacebar/util";
+import { In, IsNull, Not } from "typeorm";
+import { Badge, QuestUserStatus, User } from "@spacebar/database";
+import { badgeStats, Config, DiscordApiErrors, instanceName, loadStaffRoles, requestOrigin, staffBadgeRole } from "@spacebar/util";
 import { arrangeBadges, BadgeSettings, badgeSettings, isStaffBadge } from "./badgeSettings";
 import { boosterSince } from "./guildBoosts";
 import { boosterBadges, effectivePremiumSince, premiumBadges, syncPremium } from "./premium";
-import { localProfileBadges } from "./remoteBadges";
+import { isSubscriptionBadge } from "./profile";
+
+export async function localProfileBadges(user: Pick<User, "id" | "badge_ids">) {
+    const ids = user.badge_ids ?? [];
+    const badges: { id: string; description: string; icon: string; link?: string }[] = ids.length ? await Badge.find({ where: { id: In(ids) } }) : [];
+    const role = user.badge_ids?.includes(STAFF_BADGE_ID) ? null : staffBadgeRole(user.id, await loadStaffRoles());
+    if (role) {
+        const staffBadge = await ensureStaffBadge();
+        badges.unshift({ id: `staff-role-${role.id}`, description: `${instanceName()} ${role.name}`, icon: staffBadge.icon, link: staffBadge.link });
+    }
+    return badges.filter((badge) => !isSubscriptionBadge(badge));
+}
+import { ensureStaffBadge, STAFF_BADGE_ID } from "./staffBadge";
 
 export const DIRECTORY_STAFF_BADGE_ID = 22;
 
@@ -242,7 +254,7 @@ function singleEntry(badge: ProfileBadge, hidden: boolean, owned = true) {
 
 const QUEST_BADGE: ProfileBadge = { id: "quest_completed", description: "Completed a Quest", icon: "quest_completed" };
 
-type Owner = Pick<User, "id" | "badge_ids" | "federated_instance" | "account_preferences" | "created_at">;
+type Owner = Pick<User, "id" | "badge_ids" | "account_preferences" | "created_at">;
 
 const dateLabel = (prefix: string, at: Date | null) =>
     at ? `${prefix} ${at.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : undefined;
@@ -320,7 +332,7 @@ export async function loadBadgeOwner(userId: string, viewerId: string) {
     if (!/^\d{1,20}$/.test(id)) throw DiscordApiErrors.UNKNOWN_USER;
     const user = await User.findOne({
         where: { id },
-        select: { id: true, badge_ids: true, federated_instance: true, account_preferences: true, created_at: true },
+        select: { id: true, badge_ids: true, account_preferences: true, created_at: true },
     });
     if (!user) throw DiscordApiErrors.UNKNOWN_USER;
     return { user, self: user.id === viewerId };

@@ -224,33 +224,6 @@ export interface AdminSettingsUpdateSchema {
         login?: AdminRateLimitSchema;
         register?: AdminRateLimitSchema;
     };
-    e2ee?: {
-        trustServerByDefault?: boolean;
-        /**
-         * @minimum 1024
-         */
-        maxEnvelopeBytes?: number;
-        /**
-         * @minimum 1
-         */
-        maxEnvelopeDevices?: number;
-        /**
-         * @minimum 1
-         */
-        pendingDeviceTtlHours?: number;
-        /**
-         * @minimum 1
-         */
-        deviceRegistrationsPerHour?: number;
-        /**
-         * @minimum 1
-         */
-        deviceUpdatesPerHour?: number;
-        /**
-         * @minimum 1
-         */
-        keyQueriesPerMinute?: number;
-    };
 }
 
 export interface AdminRateLimitSchema {

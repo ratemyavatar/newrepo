@@ -15,7 +15,6 @@ export interface InstanceConfig {
     };
     limits?: {
         channel?: { allowSlowmodeBypass?: boolean; maxGroupDmRecipients?: number };
-        e2ee?: { trustServerByDefault?: boolean };
     };
     register?: {
         email?: { required?: boolean };

@@ -153,7 +153,9 @@ const stripStock = () => {
     const source = fs.readFileSync(settings, "utf8");
     const guard = "if (!Array.isArray(layout)) return layout;";
     if (!source.includes(guard)) throw new Error("could not hide the Equicord settings section");
-    fs.writeFileSync(settings, source.replace(guard, `${guard}\n        if (layout) return layout;`));
+    const infoRows = "    getInfoRows() {";
+    if (!source.includes(infoRows)) throw new Error("could not hide the Equicord version rows");
+    fs.writeFileSync(settings, source.replace(guard, `${guard}\n        if (layout) return layout;`).replace(infoRows, `${infoRows}\n        return [] as string[];`));
 };
 
 const settingsKey = CONFIG.settingsKey ?? "VencordSettings";
@@ -207,12 +209,12 @@ const writeOutput = (version) => {
     const plugins = copyPlugins();
     if (typecheck) {
         console.log(`[equicord] typechecking with ${plugins.length} fosscord plugins`);
-        run(pm[0], [...pm.slice(1), "testTsc"]);
+        run(pm[0], [...pm.slice(1), "--config.verify-deps-before-run=false", "testTsc"]);
         console.log(`[equicord] typecheck passed in ${Math.round((Date.now() - started) / 1000)}s`);
         return;
     }
     console.log(`[equicord] building ${reporter ? "reporter" : "web"} target with ${plugins.length} fosscord plugins`);
-    run(pm[0], [...pm.slice(1), "buildWeb", "--skip-extension", ...(reporter ? ["--reporter"] : [])], {
+    run(pm[0], [...pm.slice(1), "--config.verify-deps-before-run=false", "buildWeb", "--skip-extension", ...(reporter ? ["--reporter"] : [])], {
         env: { ...process.env, VENCORD_HASH: CONFIG.commit.slice(0, 7) },
     });
     const { version } = JSON.parse(fs.readFileSync(path.join(SOURCE, "package.json"), "utf8"));

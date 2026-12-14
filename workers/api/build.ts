@@ -67,7 +67,7 @@ const trees: [string, string, (relative: string) => boolean][] = [
         "cdn/routes",
         (relative) => {
             const root = relative.split("/")[0].replace(/\.js$/, "");
-            return (CDN_FALLBACK_ROOTS.has(root) && root !== "federation-upload") || API_FALLBACK_PREFIXES.has(root);
+            return CDN_FALLBACK_ROOTS.has(root) || API_FALLBACK_PREFIXES.has(root);
         },
     ],
 ];

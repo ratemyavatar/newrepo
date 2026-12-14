@@ -4,7 +4,7 @@ import { HTTPError } from "lambert-server/HTTPError";
 import { route } from "@spacebar/api/middlewares";
 import { InstanceBan, RaidIncident, Session, User } from "@spacebar/database";
 import { AdminRaidIncidentActionSchema } from "@spacebar/schemas";
-import { applySpamAction, blockFederatedUser, canActOn, deleteAuthoredMessages, endUserSessions, ipVariants, normalizeIp, recordAutomodAction } from "@spacebar/api/util";
+import { applySpamAction, canActOn, deleteAuthoredMessages, endUserSessions, ipVariants, normalizeIp, recordAutomodAction } from "@spacebar/api/util";
 import { serializeIncidents } from "../index";
 import { findIncident } from "./index";
 
@@ -30,7 +30,7 @@ router.post(
         if (!wanted.length) throw new HTTPError("Nobody in this incident matches", 400);
         const reason = body.reason?.trim() || `Raid response from the admin dashboard by ${req.user?.username ?? req.user_id}`;
 
-        const users = await User.find({ where: { id: In(wanted) }, select: { id: true, username: true, rights: true, federated_instance: true, registration_ip: true } });
+        const users = await User.find({ where: { id: In(wanted) }, select: { id: true, username: true, rights: true, registration_ip: true } });
         const skipped: { id: string; reason: "unknown" | "self" | "operator" }[] = [];
         const targets: User[] = [];
         for (const id of wanted) {
@@ -42,7 +42,6 @@ router.post(
         }
 
         let messages_deleted = 0;
-        let federation_blocked = 0;
         const ips_banned: string[] = [];
         const ips_skipped: { ip: string; reason: "self" | "already_banned" | "shared" }[] = [];
         const ids = targets.map((user) => user.id);
@@ -55,7 +54,6 @@ router.post(
             if (body.action === "suspend" || body.action === "disable") {
                 for (const user of batch) {
                     const result = await applySpamAction(user, body.action, { guild_ids: [], reason, actor_id: req.user_id });
-                    if (result.taken === "federation_block") federation_blocked++;
                     await recordAutomodAction({
                         user_id: user.id,
                         username: user.username,
@@ -70,12 +68,7 @@ router.post(
                 }
                 continue;
             }
-            const remote = batch.filter((user) => user.federated_instance);
-            for (const user of remote) {
-                await blockFederatedUser(user.id, reason, req.user_id);
-                federation_blocked++;
-            }
-            const local = batch.filter((user) => !user.federated_instance);
+            const local = batch;
             const sessions = local.length ? await Session.find({ where: { user_id: In(local.map((user) => user.id)) }, select: { session_id: true, last_seen_ip: true } }) : [];
             const own = normalizeIp(req.ip);
             const ips = [
@@ -109,7 +102,7 @@ router.post(
                     username: user.username,
                     rule: incident.kind,
                     source: "admin",
-                    action: user.federated_instance ? "federation_block" : "ban",
+                    action: "ban",
                     text: reason,
                     guild_id: incident.guild_id,
                     incident_id: incident.id,
@@ -131,7 +124,7 @@ router.post(
         await RaidIncident.update({ id: incident.id }, { actions: incident.actions });
         console.log(`[Admin] User ${req.user_id} ran ${body.action} on ${targets.length} account(s) of incident ${incident.id}: ${ids.join(", ")}`);
         const [serialized] = await serializeIncidents([incident]);
-        res.json({ processed: ids, skipped, messages_deleted, federation_blocked, ips_banned, ips_skipped, incident: serialized });
+        res.json({ processed: ids, skipped, messages_deleted, ips_banned, ips_skipped, incident: serialized });
     },
 );
 

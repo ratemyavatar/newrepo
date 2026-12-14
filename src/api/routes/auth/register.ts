@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import { Request, Response, Router } from "express";
 import { HTTPError } from "lambert-server/HTTPError";
 import crypto from "node:crypto";
-import { ILike, IsNull, MoreThan } from "typeorm";
+import { ILike, MoreThan } from "typeorm";
 import {
     assertIpNotBanned,
     assertRegistrationAllowedForIp,
@@ -26,7 +26,6 @@ import { route } from "@spacebar/api/middlewares";
 import { Invite, User, ValidRegistrationToken } from "@spacebar/database";
 import { Config, FieldErrors, generateToken, IpDataClient, AbuseIpDbClient } from "@spacebar/util";
 import { RegisterSchema } from "@spacebar/schemas";
-import { BcryptWorkerPool } from "@spacebar/util/util/workers/bcrypt/BcryptWorkerPool";
 import { Stopwatch, TimeSpan, trimSpecial } from "@spacebar/extensions";
 
 const router: Router = Router({ mergeParams: true });
@@ -343,7 +342,6 @@ router.post(
             (await User.count({
                 where: {
                     created_at: MoreThan(new Date(Date.now() - limits.absoluteRate.register.window)),
-                    federated_instance: IsNull(),
                 },
             })) >= limits.absoluteRate.register.limit
         ) {

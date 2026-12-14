@@ -1,7 +1,9 @@
 import { isSqlite } from "@spacebar/database/Sql";
-import { Message, User, UserViolation } from "@spacebar/database";
+import { Guild, Message, User, UserViolation } from "@spacebar/database";
+import { In } from "typeorm";
 import { Config, emitEvent, getRights, MessageUpdateEvent } from "@spacebar/util";
 import { AccountStandingState, AdminViolationCreateSchema, AppealStatusValue, Embed, EmbedType } from "@spacebar/schemas";
+import { auditLogReason } from "./fieldCaps";
 import { accountStanding, getUserViolations, VIOLATION_TYPE_LABELS } from "./accountStanding";
 import { standingLink } from "./safetyMessageText";
 import { getSystemAccount, sendSystemDM } from "./systemAccounts";
@@ -248,4 +250,31 @@ export async function issueViolation(user_id: string, body: AdminViolationCreate
     await notifyViolation(violation);
     await notifyStandingDrop(user_id, before, await currentStanding(user_id), violation.id);
     return violation;
+}
+
+export function notifyGuildKick(guild_id: string, user_id: string, header: string | string[] | undefined) {
+    return notifyGuildRemoval("kick", guild_id, [user_id], auditLogReason(header));
+}
+
+export async function notifyGuildRemoval(kind: "kick" | "ban", guild_id: string, user_ids: string[], reason?: string | null) {
+    if (!user_ids.length) return;
+    const [guild, users] = await Promise.all([
+        Guild.findOne({ where: { id: guild_id }, select: { id: true, name: true } }),
+        User.find({ where: { id: In(user_ids) }, select: { id: true, bot: true, system: true } }),
+    ]);
+    if (!guild) return;
+    const verb = kind === "ban" ? "banned" : "kicked";
+    const header = `You have been ${verb} from ${guild.name}`;
+    const why = reason?.trim() ? ` The reason given was: ${reason.trim()}` : "";
+    const body =
+        kind === "ban"
+            ? `A moderator of ${guild.name} banned you from the server. You can't rejoin it unless they unban you.${why}`
+            : `A moderator of ${guild.name} removed you from the server. You can rejoin it with a new invite.${why}`;
+    await Promise.all(
+        users
+            .filter((user) => !user.bot && !user.system)
+            .map((user) =>
+                quietly(`send a ${kind} notice`, sendSystemDM("official", user.id, { embeds: [systemNotification({ danger: kind === "ban", header, body, learnMore: null })] })),
+            ),
+    );
 }

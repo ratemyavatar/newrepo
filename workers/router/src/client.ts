@@ -23,7 +23,6 @@ export interface InstanceSettings {
     loadingTips: string[] | null;
     loadingSvg: string | null;
     allowSlowmodeBypass: boolean;
-    e2eeTrustServer: boolean;
     maxGroupDmRecipients: number;
     emailRequired: boolean;
     joinReason: ClientJoinReason | null;
@@ -40,7 +39,6 @@ const DEFAULT_SETTINGS: InstanceSettings = {
     loadingTips: null,
     loadingSvg: null,
     allowSlowmodeBypass: false,
-    e2eeTrustServer: true,
     maxGroupDmRecipients: 25,
     emailRequired: false,
     joinReason: null,
@@ -94,7 +92,6 @@ const settingsFromConfig = (config: InstanceConfig): Partial<InstanceSettings> =
         loadingTips: client?.loadingTips ?? null,
         loadingSvg: client?.loadingSvg ?? null,
         allowSlowmodeBypass: limits?.channel?.allowSlowmodeBypass,
-        e2eeTrustServer: limits?.e2ee?.trustServerByDefault,
         maxGroupDmRecipients: limits?.channel?.maxGroupDmRecipients,
         emailRequired: register?.email?.required,
         joinReason:
@@ -185,7 +182,6 @@ const renderClient = async (client: ClientBundle, settings: InstanceSettings) =>
         logo: images.logo,
         helpUrl: settings.helpUrl,
         allowSlowmodeBypass: settings.allowSlowmodeBypass,
-        e2eeTrustServer: settings.e2eeTrustServer,
         maxGroupDmRecipients: settings.maxGroupDmRecipients,
         emailRequired: settings.emailRequired,
         joinReason: settings.joinReason,

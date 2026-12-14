@@ -27,7 +27,7 @@ router.get(
         if (status !== "all" && !DISCOVERY_REVIEW_STATUSES.includes(status as never)) throw new HTTPError("Unknown status", 400);
         const limit = Math.min(Math.max(Math.floor(Number(req.query.limit)) || 50, 1), 100);
         const offset = Math.min(Math.max(Math.floor(Number(req.query.offset)) || 0, 0), 10_000);
-        const where = `g.federated_instance IS NULL AND ${reviewField("status")} IS NOT NULL${status === "all" ? "" : ` AND ${reviewField("status")} = $1`}`;
+        const where = `${reviewField("status")} IS NOT NULL${status === "all" ? "" : ` AND ${reviewField("status")} = $1`}`;
         const parameters = status === "all" ? [] : [status];
         const rows: { id: string }[] = await Guild.query(
             `SELECT g.id AS id FROM guilds g WHERE ${where} ORDER BY ${reviewField("requested_at")} DESC, g.id DESC LIMIT ${limit} OFFSET ${offset}`,
@@ -35,7 +35,7 @@ router.get(
         );
         const [{ count }] = await Guild.query(`SELECT COUNT(*) AS count FROM guilds g WHERE ${where}`, parameters);
         const grouped: { status: string; count: number }[] = await Guild.query(
-            `SELECT ${reviewField("status")} AS status, COUNT(*) AS count FROM guilds g WHERE g.federated_instance IS NULL AND ${reviewField("status")} IS NOT NULL GROUP BY ${reviewField("status")}`,
+            `SELECT ${reviewField("status")} AS status, COUNT(*) AS count FROM guilds g WHERE ${reviewField("status")} IS NOT NULL GROUP BY ${reviewField("status")}`,
         );
         const ids = rows.map((row) => String(row.id));
         const guilds = ids.length ? await Guild.find({ where: { id: In(ids) } }) : [];

@@ -4,9 +4,6 @@ import { Config, Rights, Snowflake, uploadMessageFiles } from "@spacebar/util";
 import { ChannelType, Embed, Reaction, UserFlags } from "@spacebar/schemas";
 import { MessageOptionAttachment } from "@spacebar/util/dtos/MessageOptions";
 import { sendMessage } from "../handlers/Message";
-import { encryptSystemFiles, encryptSystemPayload, EncryptedSystemFile, SystemCardEmbed } from "./systemEncryption";
-import { E2EE_FALLBACK_CONTENT } from "./e2ee";
-import { systemEmbedText } from "./safetyMessageText";
 import { reopenDirectMessage } from "../handlers/DirectMessage";
 
 // Two accounts the server speaks through. "official" is a real system account (clients show it as OFFICIAL and
@@ -114,23 +111,19 @@ async function loadSystemAccount(kind: SystemAccountKind): Promise<User> {
 export const isSystemAccount = async (user_id: string) =>
     (await Promise.all((Object.keys(ACCOUNTS) as SystemAccountKind[]).map((k) => getSystemAccount(k)))).some((u) => u.id === user_id);
 
-type SystemDMFile = Parameters<typeof uploadMessageFiles>[1][number];
-
-const SAFETY_CARD_TYPES = ["safety_system_notification", "safety_policy_notice"];
-const isSafetyCard = (embed: Embed) => SAFETY_CARD_TYPES.includes(String(embed.type));
+export type SystemDMFile = Parameters<typeof uploadMessageFiles>[1][number];
 
 export interface SystemDMMessage {
     content?: string;
     embeds?: Embed[];
     reactions?: Reaction[];
     files?: SystemDMFile[];
-    encryptedFiles?: EncryptedSystemFile[];
     id?: string;
 }
 export async function sendSystemDM(kind: SystemAccountKind, recipientId: string, message: SystemDMMessage) {
-    return sendEncryptedSystemDM(await getSystemAccount(kind), recipientId, message);
+    return sendSystemDMFrom(await getSystemAccount(kind), recipientId, message);
 }
-export async function sendEncryptedSystemDM(sender: User, recipientId: string, message: SystemDMMessage) {
+export async function sendSystemDMFrom(sender: User, recipientId: string, message: SystemDMMessage) {
     const id = message.id ?? Snowflake.generate();
     const existing = await Message.findOne({ where: { id } });
     if (existing) {
@@ -153,22 +146,10 @@ export async function sendEncryptedSystemDM(sender: User, recipientId: string, m
         : await Channel.create({
               type: ChannelType.DM,
               created_at: new Date(),
-              e2ee_enabled_at: new Date(),
               nsfw: false,
               recipients: [sender.id, recipientId].map((user_id) => Recipient.create({ user_id, closed: true })),
           }).save();
-    await Channel.ensureDefaultPrivateEncryption(channel, sender.id);
-    const files = message.encryptedFiles ?? encryptSystemFiles(message.files ?? []);
-    const text = [message.content, ...(message.embeds ?? []).flatMap(systemEmbedText)].filter(Boolean).join("\n\n");
-    const cards = (message.embeds ?? []).filter(isSafetyCard).map((embed) => ({
-        type: String(embed.type) as SystemCardEmbed["type"],
-        fields: (embed.fields ?? []).map((field) => ({ name: field.name, value: field.value })),
-    }));
-    const encrypted = await encryptSystemPayload(sender, [recipientId], channel.id, id, {
-        content: text,
-        ...(files.length ? { attachments: files.map((file) => file.meta) } : {}),
-        ...(cards.length ? { embeds: cards } : {}),
-    });
+    const files = message.files ?? [];
     await reopenDirectMessage(channel, sender.id, { neverMessageRequest: true });
     const attachments = files.length ? await uploadMessageFiles<MessageOptionAttachment>(`/attachments/${channel.id}/${id}`, files) : undefined;
     return sendMessage({
@@ -176,9 +157,8 @@ export async function sendEncryptedSystemDM(sender: User, recipientId: string, m
         nonce: id,
         channel_id: channel.id,
         author_id: sender.id,
-        content: E2EE_FALLBACK_CONTENT,
-        embeds: [],
-        encrypted,
+        content: message.content ?? "",
+        embeds: message.embeds ?? [],
         reactions: message.reactions,
         attachments,
     });

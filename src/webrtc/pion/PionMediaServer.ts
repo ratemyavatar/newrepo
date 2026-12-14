@@ -217,9 +217,6 @@ export class PionMediaServer implements SignalingDelegate {
         for (const room of this.rooms.values())
             for (const client of room.clients.values())
                 if (client.uniqueId === payload.clientId) {
-                    const federation = (client.websocket as { federation?: { sender: string } }).federation;
-                    if (payload.remote && federation)
-                        console.log(`[WebRTC] media of ${client.user_id} from ${federation.sender} in ${client.voiceRoomId} comes from ${payload.remote}`);
                     client.webrtcConnected = true;
                     client.emitter.emit("connected");
                 }

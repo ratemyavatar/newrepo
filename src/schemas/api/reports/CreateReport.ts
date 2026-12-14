@@ -65,17 +65,6 @@ export interface CreateReportSchema {
      * @maxLength 20
      */
     widget_id?: string; // snowflake
-    /**
-     * @maxLength 64
-     */
-    e2ee_content_key?: string;
-    /**
-     * @TJS-type object
-     * @maxProperties 50
-     * @additionalProperties.type string
-     * @additionalProperties.maxLength 64
-     */
-    e2ee_context_keys?: { [message_id: string]: string };
 }
 
 export interface CreateReportResponse {

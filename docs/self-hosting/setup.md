@@ -45,8 +45,7 @@ Compose passes these from `.env` and refuses to start without the first three. `
 | `POSTGRES_PASSWORD` | Letters and digits only, for example from `openssl rand -hex 24`. Postgres reads it only when its volume is empty, so changing it later also needs `ALTER USER`. |
 | `WRTC_PUBLIC_IP` | Public IPv4 address or host name that clients send media to. Behind NAT, use the outside address and forward the voice port. A host name is resolved once at startup. |
 | `WRTC_PORT` | UDP port for all media, 50000 by default. |
-| `TURN_SECRET` | Secret for the TURN relay that carries your users' calls in servers on other instances, from `openssl rand -hex 32`. Empty refuses those calls. |
-| `TURN_PUBLIC_IP`, `TURN_PORT`, `TURN_RELAY_PORT_MIN`, `TURN_RELAY_PORT_MAX` | `WRTC_PUBLIC_IP`, 3478, 49160 and 49200 by default. [federation.md](../features/federation.md#turn-relay) lists every relay variable. |
+| `TURN_PUBLIC_IP`, `TURN_PORT`, `TURN_RELAY_PORT_MIN`, `TURN_RELAY_PORT_MAX` | `WRTC_PUBLIC_IP`, 3478, 49160 and 49200 by default. |
 | `INSTANCE_NAME` | Name shown in the client, emails, developer portal and status page. It is applied on the first start and whenever you change it here, and otherwise a name set in the admin dashboard stays. |
 | `POSTGRES_USER`, `POSTGRES_DB`, `MEOWCORD_VOLUME_PREFIX` | `meowcord` in `.env.example`, and `fosscord` when absent, the names older installations use. |
 | `COMPOSE_PROFILES` | `caddy` starts the bundled Caddy. Empty means you run your own proxy. |
@@ -56,7 +55,6 @@ Compose passes these from `.env` and refuses to start without the first three. `
 | `CAP_INSTANCE_URL`, `CAP_SITE_KEY`, `CAP_SECRET_KEY` | A [Cap Standalone](https://capjs.js.org/guide/standalone/) server, used only when all three are set. Otherwise the built-in Cap runs, see [signup.md](../features/signup.md). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_STARTTLS`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM` | Email over SMTP, off without `SMTP_HOST`. The port is 465 with `SMTP_SECURE=true` and 587 otherwise, STARTTLS is required unless `SMTP_STARTTLS=false`, and the sender is `noreply@<DOMAIN>` by default. |
 | `PUBLIC_FETCH_PROXY`, `WARP_LICENSE_KEY` | `socks5://warp:1080` by default, and an optional WARP+ key. See [external-services.md](external-services.md#hiding-the-servers-address). |
-| `E2EE_RECOVERY_KEY_FILE`, `E2EE_RECOVERY_MASTER_KEY` | The encryption recovery key's path inside the container, `/data/state/.e2ee-recovery.key` by default, or the key itself. Never change it once recovery records exist. |
 | `CLIENT_CONCURRENCY` | Parallel downloads for the client service, 8 by default. |
 | `LOG_REQUESTS` | Status codes whose requests the server logs, `500,501` by default. |
 | `REVISION`, `REVISION_TIME` | Commit hash and commit time in Unix seconds, set as shown in [Updates](#updates). |
@@ -93,7 +91,7 @@ TLS_CERT=/etc/ssl/meowcord.pem TLS_KEY=/etc/ssl/meowcord.key HTTPS_PORT=443 bun 
 
 ## Voice
 
-Clients send media straight to `WRTC_PUBLIC_IP:WRTC_PORT` over UDP, so a client whose network blocks outgoing UDP can't join calls on your instance. The TURN relay only carries calls in servers on other instances. Leave `THREADS` unset. When the SFU restarts, clients in running calls reconnect.
+Clients send media straight to `WRTC_PUBLIC_IP:WRTC_PORT` over UDP, so a client whose network blocks outgoing UDP can't join calls on your instance. Leave `THREADS` unset. When the SFU restarts, clients in running calls reconnect.
 
 ## Local trial
 
@@ -119,7 +117,6 @@ For a browser, add `127.0.0.1 meowcord.test` to `/etc/hosts` and trust `caddy-ro
 | Volume | Holds |
 | --- | --- |
 | `postgres` | The database. |
-| `state` | `config.json`, `jwt.key`, `jwt.key.pub`, `federation.key`, `.e2ee-recovery.key`, managed sender keys in `.e2ee-system` and queued announcements in `.announcement-spool`. |
 | `storage` | Uploads and the cache of Discord assets. |
 | `client` | The downloaded web client. |
 | `sfu` | The socket between the server and the SFU. |

@@ -20,6 +20,9 @@ function harness() {
         orderBy() {
             return this;
         },
+        leftJoinAndSelect() {
+            return this;
+        },
         take() {
             return this;
         },
@@ -27,7 +30,7 @@ function harness() {
             return { id: "20" };
         },
         async getMany() {
-            return [{ id: "30", author_id: "2", timestamp: "2026-10-04", encrypted: true }];
+            return [{ id: "30", author_id: "2", timestamp: "2026-10-04", content: "reply", attachments: [{ filename: "photo.png", size: 15, key: "PRIVATE", iv: "PRIVATE" }] }];
         },
     };
     class HTTPError extends Error {
@@ -36,7 +39,6 @@ function harness() {
             this.status = status;
         }
     }
-    class NotReady extends Error {}
     const imports = {
         express: {
             Router: () => ({
@@ -82,17 +84,6 @@ function harness() {
             },
         },
         "@spacebar/api/util/utility/announcements": { serializeOfficial: (user) => user },
-        "@spacebar/api/util/utility/officialConversations": {
-            decryptOfficialMessages: async (rows) =>
-                rows.map(() => ({
-                    status: "fulfilled",
-                    value: {
-                        content: "reply",
-                        attachments: [{ filename: "photo.png", size: 15, key: "PRIVATE", iv: "PRIVATE" }],
-                    },
-                })),
-        },
-        "@spacebar/api/util/utility/systemEncryption": { SystemRecipientNotReady: NotReady },
     };
     const module = { exports: {} };
     const source = ts.transpileModule(fs.readFileSync("src/api/routes/admin/conversations/#user_id/index.ts", "utf8"), {
@@ -114,7 +105,7 @@ function harness() {
             return this;
         },
     };
-    return { routes, audits, res, NotReady, setFailure: (value) => (fail = value) };
+    return { routes, audits, res, setFailure: (value) => (fail = value) };
 }
 test("official conversation routes require operator and strip attachment keys", async () => {
     const h = harness();
@@ -139,12 +130,9 @@ test("official send validates text and audits actor without plaintext", async ()
     assert.equal(JSON.stringify(h.audits).includes("hello"), false);
     for (const content of [" ", "x".repeat(4001), null]) await assert.rejects(h.routes.post.handler({ ...req, body: { content } }, h.res), (e) => e.status === 400);
 });
-test("unready private chat returns actionable conflict and removes unsent audit", async () => {
+test("failed official send removes unsent audit", async () => {
     const h = harness();
-    h.setFailure(new h.NotReady());
-    await assert.rejects(
-        h.routes.post.handler({ params: { user_id: "2" }, user_id: "9", body: { content: "hello" } }, h.res),
-        (e) => e.status === 409 && e.message.includes("unlock"),
-    );
+    h.setFailure(new Error("send failed"));
+    await assert.rejects(h.routes.post.handler({ params: { user_id: "2" }, user_id: "9", body: { content: "hello" } }, h.res), /send failed/);
     assert.equal(h.audits.length, 0);
 });

@@ -12,7 +12,6 @@ client)
     fi
     bun scripts/marketing.js || echo "[client] warning: could not fetch the homepage, / shows the built-in page"
     bun scripts/client-release.js --check
-    bun scripts/e2ee-anchors.js
     bun scripts/clan-badges.js || echo "[client] warning: could not extract server tag badges from this client build"
     bun scripts/compress-client.js
     ;;
@@ -22,7 +21,6 @@ server)
         exit 1
     fi
     bun scripts/client-release.js --check
-    bun scripts/e2ee-anchors.js
     bun scripts/docker-configure.js
     cd /data/state
     exec bun /app/dist/bundle/start.js

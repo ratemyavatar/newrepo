@@ -7,7 +7,6 @@ import { In } from "typeorm";
 import { BackupCode, RateLimit, SecurityKey, Session, User, generateMfaBackupCodes, getDatabase } from "@spacebar/database";
 import { EVENT, Event, JwtKeypairManager, UserUpdateEvent, emitEvent, generateToken } from "@spacebar/util";
 import { PrivateUserProjection, UserFlags } from "@spacebar/schemas";
-import { revokeStaleE2eeDevices } from "./e2ee";
 import { PhoneVerification } from "./phoneVerification";
 import { consumeMfaTicket, reserveMfaAttempt } from "./mfaAttempt";
 
@@ -473,7 +472,6 @@ export async function revokeSessions(user_id: string, except?: string) {
         } as Event);
         await Session.delete({ session_id: session.session_id });
     }
-    await revokeStaleE2eeDevices(user_id);
 }
 
 export async function restartOtherSessions(req: Request) {

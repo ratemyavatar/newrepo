@@ -53,6 +53,7 @@ function guild() {
         "@spacebar/util": { DiscordApiErrors: { MISSING_PERMISSIONS } },
         "@spacebar/schemas": { AuditLogEvents: {}, PublicUserProjection: [] },
         typeorm: { In: (ids) => ids, MoreThan: () => ({}) },
+        "./safetyNotices": { notifyGuildRemoval: async () => {} },
     });
     return { bans, database, members };
 }

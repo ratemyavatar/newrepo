@@ -1,6 +1,6 @@
 import { route } from "@spacebar/api/middlewares";
 import { User } from "@spacebar/database";
-import { mutualFriendIds, remoteMutualFriends } from "@spacebar/api/util/utility/federationRelay";
+import { mutualFriendIds } from "@spacebar/api/util/utility/mutualFriends";
 import { Request, Response, Router } from "express";
 import { UserMutualRelationsResponse } from "@spacebar/schemas";
 
@@ -18,9 +18,8 @@ router.get(
         },
     }),
     async (req: Request, res: Response) => {
-        const target = await User.findOneOrFail({ where: { id: req.params.user_id as string }, select: { id: true, federated_instance: true } });
-        const relayed = target.federated_instance ? await remoteMutualFriends(req.user_id, target.id) : [];
-        const ids = await mutualFriendIds(req.user_id, target.id, relayed);
+        const target = await User.findOneOrFail({ where: { id: req.params.user_id as string }, select: { id: true } });
+        const ids = await mutualFriendIds(req.user_id, target.id);
         const mutual_relations: UserMutualRelationsResponse = [];
         for (const id of ids) {
             const user = await User.getPublicUser(id);

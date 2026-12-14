@@ -349,10 +349,6 @@ function spamGuardFixture(users, spamConfig = new AutomodSpamConfiguration(), { 
     };
     const messages = new Map();
     const database = {
-        FederationBlock: {
-            exists: async () => false,
-            create: (row) => ({ save: async () => calls.blocks.push(row) }),
-        },
         Guild: { find: async ({ where }) => where.id.in.map((id) => ({ id, owner_id: "999" })) },
         Member: {
             update: async (where, values) => {
@@ -425,15 +421,11 @@ function spamGuardFixture(users, spamConfig = new AutomodSpamConfiguration(), { 
         "./staffDisable": { staffDisableColumns: () => ({ disabled: true, flags: () => "flags | 2199023255552" }) },
         "./automodPolicy": policyModule(policies, staff),
         "@spacebar/util/util/AutomodPolicy": require("../../src/util/util/AutomodPolicy.ts"),
-        "./automodReports": { reportToHomeInstance: async (user, entry) => calls.reports.push([user.id, entry.rule]) },
         "./safety": {
             emitMemberUpdate: async () => undefined,
             recordMentionSpam: async (guild_id, user_id) => calls.mentionRaid.push([guild_id, user_id]),
             restoreRaidState: async () => undefined,
         },
-        "./federationIds.js": { canonicalOf: async (id) => `@${id}@remote.example` },
-        "./federation.js": { invalidateDirectory: () => undefined },
-        "./federationNetwork.js": { invalidateTrust: () => undefined },
     });
     return { guard, calls, messages };
 }
@@ -491,21 +483,6 @@ test("a server owner can't be timed out in their server and is not muted on the 
     assert.equal(result.taken, "delete");
     assert.equal(calls.memberUpdates.length, 0);
     assert.ok(!calls.rateHits.has("spam-mute:999"));
-});
-
-test("a shadow user that trips a suspension is blocked from federating like the admin page does", async () => {
-    const shadow = { id: snowflake(Date.now() - 1000), username: "raider@remote.example", federated_instance: "remote.example", rights: "0" };
-    const spam = new AutomodSpamConfiguration();
-    spam.everyone.action = "suspend";
-    const { guard, calls } = spamGuardFixture([shadow], spam);
-    await guard.checkSpam({ user_id: shadow.id, channel: { id: "c1", guild_id: "g1" }, content: "@everyone", message_id: snowflake(Date.now()) });
-    await rejects(guard.checkSpam({ user_id: shadow.id, channel: { id: "c1", guild_id: "g1" }, content: "@here", message_id: snowflake(Date.now()) }));
-    assert.equal(calls.blocks.length, 1);
-    assert.equal(calls.blocks[0].kind, "user");
-    assert.equal(calls.blocks[0].target, `@${shadow.id}@remote.example`);
-    assert.equal(calls.logs[0].action, "federation_block");
-    assert.ok(calls.userUpdates[0].suspended_until > new Date());
-    assert.deepEqual(calls.revoked, [shadow.id]);
 });
 
 test("repeat offenders escalate after the strike limit", async () => {
@@ -711,37 +688,6 @@ test("incidents group events while live and a cleared incident is never reopened
     assert.equal(incidents.incidentLive({ ended_at: null, last_event_at: new Date(Date.now() - 11 * 60 * 1000) }), false);
 });
 
-test("encrypted DMs from several new accounts never count as a burst because the server only sees the placeholder", async () => {
-    const users = Array.from({ length: 6 }, (_, i) => ({ id: snowflake(Date.now() - 1000 - i), username: `new${i}`, rights: "0" }));
-    const { guard, calls } = spamGuardFixture(users);
-    for (const [i, user] of users.entries())
-        await guard.checkSpam({
-            user_id: user.id,
-            channel: { id: `dm${i}`, guild_id: null },
-            content: "🔒 Encrypted message",
-            encrypted: true,
-            message_id: snowflake(Date.now()),
-        });
-    assert.equal(calls.logs.length, 0);
-    assert.equal(calls.userUpdates.length, 0);
-
-    const plain = spamGuardFixture(users);
-    const outcomes = [];
-    for (const [i, user] of users.slice(0, 4).entries())
-        outcomes.push(
-            await plain.guard
-                .checkSpam({ user_id: user.id, channel: { id: `c${i}`, guild_id: "g1" }, content: "selling cheap accounts dm me", message_id: snowflake(Date.now()) })
-                .catch((error) => error),
-        );
-    assert.ok(outcomes[3] instanceof Error);
-    assert.ok(plain.calls.logs.some((entry) => entry.rule === "new_account_burst"));
-});
-
-test("the message routes tell the spam check when a message is encrypted", () => {
-    for (const route of ["channels/#channel_id/messages/index.ts", "channels/#channel_id/messages/#message_id/index.ts"])
-        assert.match(fs.readFileSync(path.join(__dirname, "../../src/api/routes", route), "utf8"), /encrypted: !!body\.encrypted/, route);
-});
-
 test("false positive: GIF picker links and the instance's own links never count as links or repeated content", () => {
     const detector = new SpamDetector();
     const cfg = config();
@@ -817,41 +763,6 @@ test("false positive: a moderator posting one announcement in several channels i
     const send = sender(new SpamDetector(), config(), account(400), { moderator: true });
     const text = "Server maintenance tonight at 20:00 UTC, expect a short downtime";
     for (let i = 0; i < 4; i++) assert.deepEqual(send(text, { channel_id: `93${i}`, gap: 5000 }), []);
-});
-
-test("false positive: accounts from other instances are as old as their remote account, not their shadow", async () => {
-    const shadow = { id: snowflake(Date.now() - 1000), username: "veteran@remote.example", rights: "0", federated_instance: "remote.example" };
-    const { guard, calls } = spamGuardFixture([shadow]);
-    const remote = { federated_instance: "remote.example", created_at: new Date(Date.now() - 900 * DAY) };
-    for (let i = 0; i < 6; i++)
-        await guard.checkSpam({
-            user_id: shadow.id,
-            account: remote,
-            channel: { id: "c1", guild_id: "g1" },
-            content: `look https://site${i}.example/page`,
-            message_id: snowflake(Date.now()),
-        });
-    assert.equal(calls.logs.length, 0);
-    assert.equal(guard.accountCreatedAt(shadow.id, remote), remote.created_at.getTime());
-    assert.equal(guard.accountCreatedAt(shadow.id, { federated_instance: "remote.example", created_at: "not a date" }), Number((BigInt(shadow.id) >> 22n) + EPOCH));
-    assert.equal(guard.accountCreatedAt(shadow.id, null), Number((BigInt(shadow.id) >> 22n) + EPOCH));
-});
-
-test("false positive: the encrypted placeholder never counts as text even when the encrypted flag is missing", async () => {
-    const users = Array.from({ length: 6 }, (_, i) => ({ id: snowflake(Date.now() - 1000 - i), username: `new${i}`, rights: "0" }));
-    const { guard, calls } = spamGuardFixture(users);
-    for (const [i, user] of users.entries())
-        await guard.checkSpam({ user_id: user.id, channel: { id: `c${i}`, guild_id: "g1" }, content: guard.ENCRYPTED_PLACEHOLDER, message_id: snowflake(Date.now()) });
-    assert.equal(calls.logs.length, 0);
-    const e2ee = fs.readFileSync(path.join(__dirname, "../../src/api/util/utility/e2ee.ts"), "utf8");
-    assert.ok(e2ee.includes(`E2EE_FALLBACK_CONTENT = "${guard.ENCRYPTED_PLACEHOLDER}"`));
-});
-
-test("false positive: remote accounts joining are counted by their real age in join raids", async () => {
-    const remote = Array.from({ length: 10 }, () => ({ id: snowflake(Date.now() - 1000), federated_instance: "remote.example", created_at: new Date(Date.now() - 500 * DAY) }));
-    const { safety, stored } = safetyFixture(new SafetyConfiguration(), {}, { users: remote });
-    for (const [i, user] of remote.entries()) await safety.recordGuildJoin("g1", user.id, `remote${i}`);
-    assert.equal(stored.incidents_data, null);
 });
 
 test("false positive: a server moderator messaging many members is not a DM raid", async () => {

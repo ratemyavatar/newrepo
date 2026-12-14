@@ -1,7 +1,6 @@
 export * from "./bots";
 export * from "./channels";
 export * from "./developers";
-export * from "./e2ee";
 export * from "./guilds";
 export * from "./integrations";
 export * from "./messages";

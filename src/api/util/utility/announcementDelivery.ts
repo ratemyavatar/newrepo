@@ -5,8 +5,7 @@ import path from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { Announcement, AnnouncementDelivery, AnnouncementMessage, getDatabase, User } from "@spacebar/database";
 import { Snowflake } from "@spacebar/util";
-import { EncryptedSystemFile, encryptSystemFiles, openSystemSpool, sealSystemSpool, SystemRecipientNotReady } from "./systemEncryption";
-import { getSystemAccount, sendSystemDM } from "./systemAccounts";
+import { sendSystemDM, SystemDMFile } from "./systemAccounts";
 import { deleteAnnouncementMessages } from "./announcements";
 
 export const ANNOUNCEMENT_MAX_BYTES = 10 * 1024 * 1024;
@@ -21,9 +20,9 @@ export async function writeAnnouncementSpool(id: string, files: Express.Multer.F
     await fs.mkdir(spoolDirectory(), { recursive: true, mode: 0o700 });
     const stat = await fs.lstat(spoolDirectory());
     if (!stat.isDirectory() || stat.isSymbolicLink() || stat.mode & 0o077) throw new Error("Announcement spool must be a private directory");
-    const encrypted = encryptSystemFiles(files);
-    const payload = JSON.stringify(encrypted.map((file) => ({ ...file, buffer: file.buffer.toString("base64") })));
-    const sealed = await sealSystemSpool(await getSystemAccount("official"), id, payload);
+    const sealed = JSON.stringify(
+        files.map((file) => ({ fieldname: file.fieldname, originalname: file.originalname, mimetype: file.mimetype, buffer: file.buffer.toString("base64") })),
+    );
     const filename = spoolPath(id);
     const temporary = `${filename}.${randomBytes(12).toString("hex")}.tmp`;
     try {
@@ -49,7 +48,7 @@ export const removeAnnouncementSpool = (id: string) =>
     fs.unlink(spoolPath(id)).catch((error: NodeJS.ErrnoException) => {
         if (error.code !== "ENOENT") throw error;
     });
-async function readAnnouncementSpool(id: string, expected: number): Promise<EncryptedSystemFile[]> {
+async function readAnnouncementSpool(id: string, expected: number): Promise<SystemDMFile[]> {
     let file;
     try {
         file = await fs.open(spoolPath(id), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -60,8 +59,8 @@ async function readAnnouncementSpool(id: string, expected: number): Promise<Encr
     try {
         const stat = await file.stat();
         if (!stat.isFile() || stat.mode & 0o077 || stat.size > ANNOUNCEMENT_MAX_BYTES * 2) throw new Error("Invalid announcement spool");
-        const payload = await openSystemSpool(await getSystemAccount("official"), id, await file.readFile());
-        return JSON.parse(payload).map((value: EncryptedSystemFile & { buffer: string }) => ({
+        const payload = (await file.readFile()).toString("utf8");
+        return JSON.parse(payload).map((value: SystemDMFile & { buffer: string }) => ({
             ...value,
             buffer: Buffer.from(value.buffer, "base64"),
         }));
@@ -121,7 +120,7 @@ export async function deliverAnnouncement(delivery: AnnouncementDelivery) {
         const message = await sendSystemDM("official", user.id, {
             id: claimed.message_id,
             content: announcement.body,
-            encryptedFiles: await readAnnouncementSpool(announcement.id, announcement.attachment_count),
+            files: await readAnnouncementSpool(announcement.id, announcement.attachment_count),
         });
         try {
             await database.transaction(async (manager) => {
@@ -141,14 +140,12 @@ export async function deliverAnnouncement(delivery: AnnouncementDelivery) {
             await deleteAnnouncementMessages([{ id: message.id, channel_id: message.channel_id }]);
             throw error;
         }
-    } catch (error) {
-        const preparing = error instanceof SystemRecipientNotReady;
-        const retry = preparing || claimed.attempts < 10;
+    } catch {
         await AnnouncementDelivery.update(where, {
-            status: retry ? "queued" : "failed",
+            status: claimed.attempts < 10 ? "queued" : "failed",
             lease_token: null,
-            last_error: preparing ? "encryption_not_ready" : "delivery_error",
-            next_retry_at: new Date(Date.now() + (preparing ? 30_000 : Math.min(300_000, 5_000 * 2 ** Math.min(claimed.attempts - 1, 6)))),
+            last_error: "delivery_error",
+            next_retry_at: new Date(Date.now() + Math.min(300_000, 5_000 * 2 ** Math.min(claimed.attempts - 1, 6))),
         });
     } finally {
         clearInterval(heartbeat);

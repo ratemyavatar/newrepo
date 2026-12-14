@@ -5,9 +5,6 @@ const parameters = require("@babel/plugin-transform-parameters").default;
 
 const ROOT = path.join(__dirname, "..");
 const OUTPUT = path.join(ROOT, "assets", "public", "mobile", "meowcord.js");
-const E2EE_SOURCE = path.join(ROOT, "client", "e2ee", "src");
-const MOBILE_E2EE = path.join(ROOT, "client", "mobile", "src", "e2ee");
-const SHARED = "globalThis.__meowcordE2ee";
 
 (async () => {
     const result = await Bun.build({
@@ -17,25 +14,10 @@ const SHARED = "globalThis.__meowcordE2ee";
         format: "iife",
         minify: true,
         sourcemap: "none",
-        define: {
-            crypto: `${SHARED}.crypto`,
-            "globalThis.crypto": `${SHARED}.crypto`,
-            document: `${SHARED}.document`,
-            navigator: `${SHARED}.navigator`,
-            addEventListener: `${SHARED}.addEventListener`,
-            TextEncoder: `${SHARED}.TextEncoder`,
-            TextDecoder: `${SHARED}.TextDecoder`,
-            atob: `${SHARED}.atob`,
-            btoa: `${SHARED}.btoa`,
-        },
         plugins: [
             {
                 name: "mobile-platform",
                 setup: (build) => {
-                    build.onResolve({ filter: /^\.\/store$/ }, ({ importer }) =>
-                        path.dirname(importer) === E2EE_SOURCE ? { path: path.join(MOBILE_E2EE, "store.ts") } : undefined,
-                    );
-                    build.onResolve({ filter: /^hash-wasm$/ }, () => ({ path: path.join(MOBILE_E2EE, "argon2.ts") }));
                     build.onResolve({ filter: /^(node:)?crypto$/ }, () => ({ path: "crypto", namespace: "no-node-crypto" }));
                     build.onLoad({ filter: /.*/, namespace: "no-node-crypto" }, () => ({ contents: "export const webcrypto = undefined;", loader: "js" }));
                 },

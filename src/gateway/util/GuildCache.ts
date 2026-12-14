@@ -9,7 +9,6 @@ export type CachedChannel = PublicChannel & {
     id: string;
     last_message_id?: string | null;
     last_pin_timestamp?: string;
-    e2ee_enabled_at?: string | null;
     version?: string;
 };
 
@@ -84,7 +83,7 @@ export async function getGuildCache(guildIds: string[]): Promise<Map<string, Gui
     const [cacheable, live] = await Promise.all([
         subscribe(),
         getDatabase()!.query(
-            `SELECT id, guild_id, last_message_id, last_pin_timestamp, e2ee_enabled_at, version FROM channels WHERE ${sqlArrayIncludes("guild_id", "$1")} AND NOT (${sqlArrayIncludes("type", "$2")})`,
+            `SELECT id, guild_id, last_message_id, last_pin_timestamp, version FROM channels WHERE ${sqlArrayIncludes("guild_id", "$1")} AND NOT (${sqlArrayIncludes("type", "$2")})`,
             [guildIds, threadTypes],
         ) as Promise<
             {
@@ -92,7 +91,6 @@ export async function getGuildCache(guildIds: string[]): Promise<Map<string, Gui
                 guild_id: string;
                 last_message_id: string | null;
                 last_pin_timestamp: Date | null;
-                e2ee_enabled_at: Date | null;
                 version: string;
             }[]
         >,
@@ -136,7 +134,6 @@ export async function getGuildCache(guildIds: string[]): Promise<Map<string, Gui
                     last_message_id: fresh.last_message_id,
                     version: `${fresh.version}`,
                     last_pin_timestamp: dateString(fresh.last_pin_timestamp),
-                    e2ee_enabled_at: fresh.e2ee_enabled_at ? new Date(fresh.e2ee_enabled_at).toISOString().replace("Z", "+00:00") : null,
                 };
             }),
         });

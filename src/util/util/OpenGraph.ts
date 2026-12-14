@@ -45,7 +45,7 @@ export const requestOrigin = (req: Request) => {
     return `${req.protocol}://${req.get("host")}`;
 };
 
-export const instanceDescription = () => Config.get().general.instanceDescription?.trim() || "Chat, voice and encrypted DMs with your friends. Every feature is free.";
+export const instanceDescription = () => Config.get().general.instanceDescription?.trim() || "Chat and voice with your friends. Every feature is free.";
 
 export const instancePage = (): OpenGraphPage => {
     const marketing = marketingCard();

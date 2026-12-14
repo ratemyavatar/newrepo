@@ -424,7 +424,6 @@ export interface AdminAutomodSettingsSchema {
          * @maximum 3650
          */
         violationDays?: number;
-        actOnVerifiedReports?: boolean;
     };
     /**
      * @maxItems 50
@@ -475,15 +474,6 @@ export interface AdminAutomodSettingsSchema {
          * @items.maxLength 128
          */
         blockedHashes?: string[];
-    };
-    federation?: {
-        reportToHome?: boolean;
-        acceptReports?: boolean;
-        /**
-         * @minimum 0
-         * @maximum 100000
-         */
-        reportsPerHourPerInstance?: number;
     };
     registration?: {
         joinReasonRequired?: boolean;

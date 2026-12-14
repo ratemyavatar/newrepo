@@ -63,26 +63,6 @@ test("PATCH /users/@me stores the radius and announces a cleared one as null", (
     assert.match(presence, /withAvatarCornerRadius\(user, user\.avatar_corner_radius, true\)/);
 });
 
-test("users from other instances keep a valid radius and lose an invalid one", { skip: !built && "build first" }, () => {
-    const { capRemoteUser, capRemoteMessage } = require(dist("util/util/federation/Caps.js"));
-    assert.equal(capRemoteUser({ id: "1", avatar_corner_radius: 20 }).avatar_corner_radius, 20);
-    assert.equal(capRemoteUser({ id: "1", avatar_corner_radius: null }).avatar_corner_radius, null);
-    for (const value of [-4, 51, 2.5, "0", { evil: true }]) assert.equal(capRemoteUser({ id: "1", avatar_corner_radius: value }).avatar_corner_radius, null, String(value));
-    assert.equal("avatar_corner_radius" in capRemoteUser({ id: "1" }), false);
-    const message = capRemoteMessage({ author: { id: "1", avatar_corner_radius: 900 }, mentions: [{ id: "2", avatar_corner_radius: 10 }] }, 2000);
-    assert.equal(message.author.avatar_corner_radius, null);
-    assert.equal(message.mentions[0].avatar_corner_radius, 10);
-});
-
-test("federation profiles and shadows carry the radius", () => {
-    const shadows = fs.readFileSync(path.join(root, "src/api/util/utility/federationShadows.ts"), "utf8");
-    assert.match(shadows, /const PROFILE_KEYS = \[[^\]]*"avatar_corner_radius"[^\]]*\]/);
-    assert.match(shadows, /avatar_corner_radius: readAvatarCornerRadius\(user\.avatar_corner_radius\)/);
-    assert.match(shadows, /avatar_corner_radius: readAvatarCornerRadius\(raw\.avatar_corner_radius\)/);
-    for (const file of ["federationHome.ts", "federationRelay.ts", "federationVoice.ts", "federationHost.ts", "federationE2ee.ts", "federationShadows.ts"])
-        assert.match(fs.readFileSync(path.join(root, "src/api/util/utility", file), "utf8"), /avatar_corner_radius: true/, file);
-});
-
 test("both database backends add the column idempotently", () => {
     for (const backend of ["postgres", "sqlite"]) {
         const dir = path.join(root, "src/database/migration", backend);
@@ -91,11 +71,4 @@ test("both database backends add the column idempotently", () => {
         const source = fs.readFileSync(path.join(dir, file), "utf8");
         assert.match(source, backend === "postgres" ? /ADD COLUMN IF NOT EXISTS "avatar_corner_radius" integer/ : /hasColumn\(queryRunner, "users", "avatar_corner_radius"\)/);
     }
-});
-
-test("the client plugin keeps the radius on user records and reshapes avatars", () => {
-    const plugin = fs.readFileSync(path.join(root, "client/plugins/fosscordAvatarShape/index.tsx"), "utf8");
-    assert.match(plugin, /DefaultCustomizationSections: user cannot be undefined/);
-    assert.match(plugin, /avatar_corner_radius/);
-    assert.match(plugin, /required: true/);
 });

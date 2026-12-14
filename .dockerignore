@@ -9,7 +9,6 @@
 !assets
 !scripts/client-release.js
 !scripts/client.js
-!scripts/e2ee-anchors.js
 !scripts/clan-badges.js
 !scripts/compress-client.js
 !scripts/vencord.js
@@ -34,4 +33,3 @@ extra/pion-sfu/pion-sfu
 **/.DS_Store
 **/node_modules
 
-.e2ee-recovery.key*

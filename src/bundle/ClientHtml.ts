@@ -40,7 +40,6 @@ export interface ClientJoinReason {
 
 export interface ClientEnvSettings {
     instanceName: string;
-    instanceId: string | null;
     activityApplicationHost: string | null;
     loadingTips: string[] | null;
     loadingSvg: string | null;
@@ -48,7 +47,6 @@ export interface ClientEnvSettings {
     logo: string | null;
     helpUrl: string | null;
     allowSlowmodeBypass: boolean;
-    e2eeTrustServer: boolean;
     maxGroupDmRecipients: number;
     emailRequired: boolean;
     joinReason: ClientJoinReason | null;
@@ -92,13 +90,10 @@ export const clientEnvScript = (base: Record<string, unknown>, settings: ClientE
         LOADING_TIPS: ${json(settings.loadingTips)},
         LOADING_SVG: ${json(settings.loadingSvg)},
         INSTANCE_NAME: ${json(settings.instanceName)},
-        INSTANCE_ID: ${json(settings.instanceId)},
         INSTANCE_ICON: ${json(settings.icon)},
         INSTANCE_LOGO: ${json(settings.logo)},
         HELP_URL: ${json(settings.helpUrl)},
         SLOWMODE_ALLOW_BYPASS: ${json(settings.allowSlowmodeBypass === true)},
-        E2EE_TRUST_SERVER: ${json(settings.e2eeTrustServer !== false)},
-        PRIVATE_ENCRYPTION_DEFAULT: true,
         GROUP_DM_RECIPIENT_LIMIT: ${json(settings.maxGroupDmRecipients)},
         REGISTER_EMAIL_REQUIRED: ${json(settings.emailRequired === true)},
         REGISTER_JOIN_REASON: ${json(settings.joinReason)},

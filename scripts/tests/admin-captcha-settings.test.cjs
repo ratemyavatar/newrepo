@@ -23,7 +23,6 @@ function fixture() {
         },
         limits: {
             rate: { ip: {}, global: {}, error: {}, routes: { auth: { login: {}, register: {} } } },
-            e2ee: {},
             user: {},
             guild: {},
             message: {},
@@ -83,13 +82,11 @@ test("core selection preserves stored credentials while selecting embedded verif
     await patch({
         captcha: { capMode: "core", secret: "" },
         limits: { channel: { allowSlowmodeBypass: false } },
-        e2ee: { trustServerByDefault: true },
     });
     assert.equal(writes.length, 1);
     assert.equal(writes[0].security.captcha.capMode, "core");
     assert.equal(Object.hasOwn(writes[0].security.captcha, "secret"), false);
     assert.equal(writes[0].limits.channel.allowSlowmodeBypass, false);
-    assert.equal(writes[0].limits.e2ee.trustServerByDefault, true);
 });
 
 test("admin rejects incomplete standalone before persisting any settings", async () => {
@@ -149,7 +146,6 @@ test("generated admin schema accepts Cap mode and slowmode booleans while reject
         validate({
             captcha: { capMode: "core" },
             limits: { channel: { allowSlowmodeBypass: false } },
-            e2ee: { trustServerByDefault: true },
         }),
         true,
         JSON.stringify(validate.errors),

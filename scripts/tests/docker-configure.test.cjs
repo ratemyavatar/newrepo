@@ -104,47 +104,6 @@ test("compose healthcheck rejects API-only startup and accepts the mounted clien
     }
 });
 
-test("client initialization and server startup stop when mandatory encryption anchors fail", () => {
-    const source = fs.readFileSync(path.join(__dirname, "../../docker/entrypoint.sh"), "utf8");
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "meowcord-entrypoint-"));
-    try {
-        fs.mkdirSync(path.join(directory, "assets/cache"), { recursive: true });
-        fs.mkdirSync(path.join(directory, "bin"));
-        fs.mkdirSync(path.join(directory, "state"));
-        fs.writeFileSync(
-            path.join(directory, "entrypoint.sh"),
-            source.replaceAll("/app", directory).replaceAll("/data/client", path.join(directory, "client")).replaceAll("/data/state", path.join(directory, "state")),
-        );
-        fs.writeFileSync(path.join(directory, "bin/bun"), '#!/bin/sh\nprintf "%s\\n" "$1" >> "$CALLS"\ncase "$1" in *e2ee-anchors.js) exit "$ANCHOR_EXIT" ;; esac\n');
-        fs.chmodSync(path.join(directory, "bin/bun"), 0o700);
-        for (const cached of [false, true]) {
-            if (cached) fs.writeFileSync(path.join(directory, "assets/cache/index.html"), "<html></html>");
-            for (const mode of ["client", ...(cached ? ["server"] : [])]) {
-                const calls = path.join(directory, "calls");
-                fs.writeFileSync(calls, "");
-                const result = spawnSync("/bin/sh", [path.join(directory, "entrypoint.sh"), mode], {
-                    env: { PATH: `${directory}/bin:${process.env.PATH}`, CALLS: calls, ANCHOR_EXIT: "1" },
-                    encoding: "utf8",
-                });
-                assert.equal(result.status, 1);
-                const attempted = fs.readFileSync(calls, "utf8");
-                assert.match(attempted, /e2ee-anchors/);
-                assert.doesNotMatch(attempted, /compress-client|docker-configure|bundle\/start/);
-            }
-        }
-        const calls = path.join(directory, "calls");
-        fs.writeFileSync(calls, "");
-        const valid = spawnSync("/bin/sh", [path.join(directory, "entrypoint.sh"), "client"], {
-            env: { PATH: `${directory}/bin:${process.env.PATH}`, CALLS: calls, ANCHOR_EXIT: "0" },
-            encoding: "utf8",
-        });
-        assert.equal(valid.status, 0);
-        assert.match(fs.readFileSync(calls, "utf8"), /e2ee-anchors.js[\s\S]*compress-client.js/);
-    } finally {
-        fs.rmSync(directory, { recursive: true, force: true });
-    }
-});
-
 test("an explicit local HTTP origin keeps API CDN and gateway usable without TLS", () => {
     const { config } = configure({ DOMAIN: "http://localhost:3416/" });
     assert.equal(config.general.serverName, "http://localhost:3416");

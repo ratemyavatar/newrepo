@@ -11,7 +11,7 @@ const router = Router({ mergeParams: true });
 
 const load = async (req: Request) => {
     const guild = await Guild.findOne({ where: { id: req.params.guild_id as string } });
-    if (!guild || guild.federated_instance) throw new HTTPError("Unknown server", 404);
+    if (!guild) throw new HTTPError("Unknown server", 404);
     return guild;
 };
 

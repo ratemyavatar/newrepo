@@ -44,10 +44,8 @@ Start with `docs/development/admin-api-coverage.md; src/api/routes/admin/users`.
 - [ ] **USR-008** Add connected-account metadata and disconnect controls.
 - [ ] **USR-009** Add notification and consent preference administration.
 - [ ] **USR-010** Add saved-message metadata administration.
-- [ ] **USR-011** Add scheduled-message administration without exposing encrypted contents.
 - [ ] **USR-012** Add per-user entitlement and collectible ownership adjustments.
 - [ ] **USR-013** Record inventory and currency changes with explicit transactions.
-- [x] **USR-014** Let people pick an avatar corner radius from a circle to a square that everyone sees. `users.avatar_corner_radius` holds 0 to 50 or `null`, every public user object and federation profile carries it, and the `FosscordAvatarShape` plugin draws every avatar, its status cutout and the profile banner hole with it. See [avatar-shape.md](../features/avatar-shape.md).
 
 ## Shop and packs (P1)
 
@@ -61,8 +59,6 @@ Start with `src/api/routes/admin/store; assets/public/admin`.
 - [ ] **SHOP-010** Check shop rendering with thousands of items.
 - [ ] **SHOP-011** Bound item and pack administration responses.
 - [ ] **SHOP-014** Verify profile frames, effects and nameplates across profile layouts.
-- [x] **SHOP-015** Show profile effects and nameplates of people on other instances. `collectibles` and `profile_effect` skip id translation like `avatar_decoration_data`, and `localizeDecorations` maps their SKUs the same way. A SKU stays when this shop has the item and otherwise maps to a local id whose art the CDN fetches from the sender for every slot. `GET /collectibles-products/<local id>` asks the sender's new `GET /federation/v2/collectibles/<canonical>` for an unknown effect and rebuilds it with art on this CDN. Shadows store `collectibles`, so nameplates also show for remote members of local servers. Remote profile frames still show only when this shop has them.
-- [x] **SHOP-016** Let people equip a server avatar decoration in a server on another instance. The host maps the home's SKU to a local id as before, and the member route asks the home's `GET /federation/v2/collectibles/<canonical>`, which now also answers avatar decorations, for the asset. It keeps the home's SKU when its own shop has the same art and otherwise stores the local id, whose art the CDN fetches from the home. Outgoing payloads write SKUs mapped from another instance as `@<sku>@<instance>`, so the home gets its own SKU back and a third instance maps it to that instance. Only the shadow of the item's home can wear a mapped SKU.
 - [ ] **STICKER-003** Support independent sticker and emoji packs that don't require a guild. Operators make guild-free sticker packs in the dashboard; emoji packs remain.
 
 ## Server administration (P1)
@@ -94,14 +90,12 @@ Start with `docs/features/admin.md; src/api/util/handlers`.
 - [x] **PERF-007** Bound gateway outbound and replay byte budgets. Each socket already capped its replay at 250 events or 8 MiB, its resume queue at 5,000 events or 16 MiB and its send buffer at 32 MiB, but nothing capped the sum, so one account with many connections could hold 24 MiB per connection. Replay and resume bytes now count against `limits.gateway.retainedDispatchBytesPerUser`, 64 MiB, and `limits.gateway.retainedDispatchBytes`, 1 GiB. Buffers return their bytes when a session closes, resumes or expires, and a resume from before an evicted event gets an invalid session instead of a silent gap.
 - [x] **PERF-008** Bound channel history and search relation loading. `Message.loadRelations` loads authors, attachments and every mention junction table in one round, then the mentioned users, roles, channels and stickers in a second, in place of TypeORM's joined pagination query. A 50 message page with replies went from a 22.6 ms median to 6.0 ms when measured in process, history takes 16 or 17 queries for any page shape, and a search page went from about 73 ms to 51 ms.
 - [x] **PERF-009** Measure short-term search and expensive exact counts. A search counts at most 10,000 hits with `COUNT(*)` over a subquery limited to 10,000 rows, and runs that count beside the page query instead of before it. In a channel of 30,000 messages the term "a" matched every message and its exact count took a median of 291.5 ms, while the capped count takes 63.5 ms. "lorem" went from 54.5 ms to 32.4 ms, and a term with no hits stayed near 1.5 ms. A term that matches nothing still scans the channel, and the admin list counts are still exact.
-- [x] **PERF-010** Bound encryption plaintext caches and key lookup batches. The browser's decrypted payloads, content keys, stored backup keys and federation id maps are least recently used caches of 5,000 entries, the key directory holds 2,000 users, search copies hold 50 channels of 2,000 messages, and the service worker keeps 2,000 file entries and 64 video posters. All of them grew for the whole session before. Key lookups started in the same tick share one request, split at 100 users. Before, a lookup of more than 100 users went out as one request that the server refused with 400, and decrypting a page from 30 senders sent 30 requests against the 60 per minute key lookup limit.
 - [x] **PERF-011** Add CDN cache quotas and eviction measurements. Triggers on `storage_runtime_objects` keep the bytes and object count per namespace, per budget principal and for the cache category in `storage_runtime_usage`, and quota checks and eviction read those rows. Before, every reserved write ran three `SUM` and `COUNT` scans over every stored object. With 1,000,000 objects those scans took 69 to 178 ms each on an idle machine and up to 1,279 ms under load, and a counter read takes 0.3 ms. The triggers add 2.1 ms to an insert and 1.0 ms to a delete, and the migration backfills 1,000,000 objects in 2.7 seconds.
 - [x] **PERF-012** Bound ffmpeg work queues and API-to-CDN upload deadlines. Preview requests now reserve one of the 4 ffmpeg slots before they read the attachment or download up to 50 MiB through the media proxy, and get 503 when all 4 are taken. Before, the slot check ran after the download, so 32 proxy requests could each pull 50 MiB to get a 415. Message and interaction uploads from the API to the CDN share one deadline per request, `cdn.uploadDeadlineSeconds`, 60 by default, on top of the 30 seconds per file, where 15 files could take 450 seconds before.
 - [x] **PERF-013** Avoid global voice locks around network work. Relaying a voice state to the instance that hosts a call held the per-user `voice:<user>` lock for the whole signed request, up to its 20 second timeout. Inbox events for that user waited on it, and because the inbox applies a server's events under that server's `guild:<id>` lock, so did every later event of the server, and a `VOICE_SERVER_UPDATE` waited before reaching the recipients listed after that user. Relays of one user now keep their order on a separate `voice-relay:<user>` queue and take the voice lock only to store the answer. When a host event for the user is applied while the request is out, the answer is dropped, since the host sends that event after the change the request made. A refused leave still clears the local state. With the host answering after 400 ms, the user's own inbox event went from 386 ms to 0.6 ms, the next event of the same server from 386 ms to 0.7 ms and a server update for 10 users from 386 ms to 0.7 ms. On the voice gateway each socket handles its commands one at a time, and that queue waited on network work for other members: publishing subscribed each member with one SFU round trip after another, selecting a protocol sent 5 messages per member waiting for each write, and leaving sent `CLIENT_DISCONNECT` to one member at a time, as did DAVE proposal revokes. These now run at the same time, and messages to any one socket keep their order. With a fake SFU answering after 5 ms in a room of 25, publishing audio went from 165.5 ms to 7.1 ms. With 5 ms per socket write, joining went from 765.9 ms to 19.0 ms and leaving from 147.8 ms to 6.3 ms. Against the real SFU on an idle machine, publishing audio took a median of 1.5 ms before and 0.6 ms after in a room of 25, and 3.1 ms and 1.8 ms in a room of 100. `scripts/tests/voice-network-locks.test.cjs` measures these cases and checks the ordering. The SFU still writes IPC replies under one lock, because frames on the one socket must not interleave, and each write has a 5 second deadline.
 - [x] **PERF-014** Index SFU subscribers instead of repeatedly snapshotting all peers. Every forwarded RTP packet copied every peer on the SFU into a new slice and locked each peer to read its subscriptions, and the bandwidth loop did the same for each video publisher once a second. The SFU now keeps a copy-on-write list of subscribers per track, changed on subscribe, unsubscribe and leave, and a reverse index per subscriber so a leave removes its subscriptions without scanning other peers. A subscribe to or from a peer that already left is refused, where it used to leave a stale entry. On an Apple M3 with 8 cores and 24 GB at load 2 to 3, against `2a6e2e74e`, `go test -bench` measured a lookup with 5 subscribers among 10, 100 and 1,000 peers at 173 ns, 1,230 ns and 15,400 ns with one allocation of up to 8,192 bytes, and now 7.4 ns at every size with no allocation. With 8 goroutines forwarding in full-mesh rooms, a lookup went from 231 ns to 95 ns in a room of 10, 415 ns to 93 ns in a room of 25, 1,490 ns to 95 ns in a room of 100 and 12,400 ns to 95 ns with 40 rooms of 25. At 50 audio packets a second from 1,000 speakers that is 0.62 CPU seconds per second before and 4.8 ms after. A bandwidth tick with 5 video publishers per room of 25 went from 5.5 µs to 4.5 µs for one room and from 2.7 ms to 185 µs for 40 rooms. `subscribers_test.go` covers the index, including concurrent subscribe and unsubscribe under `go test -race`.
 - [ ] **PERF-015** Measure admin search and drawer latency under concurrency.
 - [ ] **PERF-016** Keep benchmark claims tied to fixture size, host and revision.
-- [ ] **PERF-017** Integrate bounded compression for public E2EE, admin and portal files. Remaining: a coordinated demo build and measurement of live response headers and bodies.
 - [ ] **PERF-020** Keep gateway resume state usable across processes instead of process-local.
 - [ ] **PERF-021** Support lazy member lists for servers above 5,000 members.
 - [x] **PERF-022** Bound identify and listener work for users in many servers. `seed-perf.mjs` adds 100 servers with 30 channels, 15 roles and 50 emojis each, 5,000 threads and 50,000 audit log entries. Identify loads only the threads the user joined, 1,000 ids per query, where it loaded all 5,000 and filtered them in memory. The gateway listener loads channels in a query of their own, because joining members, roles and channels returned 33,268 rows for the test account. A `CHANNEL_CREATE` subscribes open sockets from the event instead of reloading the server. Identify server CPU went from 152 ms to 116 ms for the test account and from 243 ms to 199 ms for an account in 102 servers. Creating a channel went from 129 ms of server CPU and a 110.7 ms p95 to 24 ms and 19.7 ms. The READY payload for 102 servers is 3,974,057 bytes, 3,863,997 of them in `guilds`, and keeps Discord's shape.
@@ -113,9 +107,7 @@ Start with `docs/features/admin.md; src/api/util/handlers`.
 Start with `docs/features/admin.md; src/util`.
 
 - [x] **JOB-001** Make scheduled-message publication durably idempotent. The claim stores a message id in `scheduled_messages.message_id`, a retry after a crash reuses it, and a message that already exists counts as sent.
-- [x] **JOB-002** Verify scheduler behavior across simultaneous workers. `scheduler-concurrency.postgres.cjs` runs each job in two Bun processes against one PostgreSQL database. It found duplicate scheduled event updates, double CDN deletes from the three file sweepers, a discovery index key collision, lost and duplicated federation outbox events and two data packages built for one request. Each is fixed with a lease in `job_leases`, a conditional update or an advisory lock, see [runtime-internals.md](runtime-internals.md#leases-across-processes). The delivery counters are atomic updates and an instance move is resumed under a `federation-move:<id>` lease.
 - [ ] **JOB-007** Cancel replaced-track readers in the SFU.
-- [ ] **JOB-008** Bound retry queues and backoff under dependency failure. The Unix, RabbitMQ and JSON worker queues and the image decoding paths have limits, described in [runtime-internals.md](runtime-internals.md) and [limits.md](../security/limits.md#images-the-server-decodes). The federation outbox now holds at most 10,000 events per instance across all processes, and every process waits out one shared backoff for an instance that is down. `serialized` in `federationMirrors.ts` holds at most 1,024 waiters per server and 10,000 servers, and the inbox answers 503 past that so the sender retries. Other codecs, nested and vendor metadata parsing, decoder overhead, filesystem open and stat stalls, duplicate waiters and the remaining dependency queues still need an audit.
 - [x] **JOB-009** Make shutdown drain tasks without hanging indefinitely. Lifecycle work, timers, transports and workers drain on SIGTERM and SIGINT, and a 30-second watchdog forces exit, see [runtime-internals.md](runtime-internals.md#shutdown). An audit of 21 recurring timers found two without a stop hook, the discovery indexer and the scam list refresh. Both now clear their timers and wait for a run in progress, and discovery runs no longer overlap. The thread archiver pages 500 threads at a time and archives each one with a conditional update, so two workers emit one update per thread. The scheduled event sweeps take 100 events per batch and at most 10 batches per tick.
 - [x] **JOB-010** Audit process-local interaction state for horizontal scaling.
 - [x] **JOB-011** Document job ownership, deadlines and failure recovery. [runtime-internals.md](runtime-internals.md#background-jobs) lists each recurring job with its interval, the processes that run it, its batch size, what happens when it fails and how it stops.
@@ -131,10 +123,7 @@ Start with `docs/development/parity.md; client/plugins; client/equicord-patches`
 - [ ] **APP-006** Verify themes and contrast across every custom component.
 - [ ] **APP-007** Check iPhone registration and desktop registration flows.
 - [ ] **APP-009** Check reduced-motion and keyboard-only behavior.
-- [ ] **APP-013** Provide the native UnifiedPush bridge, `globalThis.__meowcordUnifiedPush.register`, that the mobile bundle in `client/mobile` calls to register a `webpush` device, and answer `POST /messages-log/private-channels/get`. The host redirect and encrypted text DMs work in the emulator. See [android-client.md](android-client.md).
 - [ ] **APP-010** Verify account and server customization updates without reload.
-- [ ] **APP-011** Keep guild messaging behavior intact while private chats require encryption.
-- [ ] **APP-014** Add E2EE UI to the Android bundle: the approval prompt with its code, safety numbers, an Encryption settings page and send errors in the composer. Encrypt attachments without a service worker. See [android-client.md](android-client.md#encrypted-dms).
 - [ ] **APP-012** Audit safe clipboard and download behavior on mobile Safari.
 - [ ] Serialize concurrent role hierarchy mutations and finish bot privileged intent approval and MESSAGE_CONTENT projection.
 - [ ] **APP-024** Check H.264 negotiation compatibility in the SFU.
@@ -153,28 +142,6 @@ Start with `docs/self-hosting/external-services.md; client/plugins; src/api/rout
 - [ ] **GIF-008** Keep optional external integrations disabled without explicit configuration.
 - [ ] **GIF-009** Verify native media previews use local proxy policy where applicable.
 - [ ] **GIF-010** Document unavoidable provider dependencies and offline alternatives.
-
-## Encryption and recovery (P1)
-
-Start with `docs/features/e2ee.md; client/e2ee`.
-
-- [ ] **ENC-001** Verify existing account recovery state without resetting history.
-- [ ] **ENC-002** Ensure trusted browsers publish recovery after successful key setup.
-- [ ] **ENC-003** Verify password-only recovery after server restart.
-- [ ] **ENC-004** Verify password changes keep the same message keys.
-- [ ] **ENC-005** Verify failed recovery never sends a private message in plaintext.
-- [ ] **ENC-006** Keep the default header neutral and remove per-message decorations.
-- [ ] **ENC-007** Keep strict-browser behavior accurately described.
-- [ ] **ENC-008** Measure and bound history backfill work.
-- [ ] **ENC-009** Distinguish unavailable recovery service from permanently missing keys.
-- [ ] **ENC-010** Add operator diagnostics that expose status but never secrets.
-- [ ] **ENC-011** Verify recovery master persistence and failure on a missing master.
-- [ ] **ENC-012** Audit key rotation, reset and recovery races.
-- [ ] **ENC-013** Keep private-channel enforcement consistent for all senders.
-- [ ] **ENC-014** Plan guild encryption separately with an explicit compatibility design.
-- [ ] **ENC-015** Integrate the private-chat preparation fixes: a nonblocking attachment worker, a 15-second native HTTP deadline without hidden retries, an immediate trusted-browser Unlock action and coalesced member UI loading with stale-navigation suppression and failure backoff. Remaining: bundle build, a full E2EE run and browser checks of locked, unlocked and offline navigation.
-- [ ] **ENC-018** Add encryption backup failure markers and define negative-cache behavior for key lookups.
-- [ ] **ENC-022** Serve the keys of a group DM member who left to an instance whose only route to them was the group, when that instance never cached them. The member's home only answers instances that still share a conversation with them, the host of a group they left, or one whose user is still in that group on the home's mirror, and the home drops its mirror once its last local member leaves. See [e2ee.md](../features/e2ee.md#members-who-left-a-group).
 
 ## Components and accessibility (P2)
 
@@ -199,7 +166,6 @@ Start with `scripts/dev; scripts/tests`.
 
 - [ ] **QA-001** Keep all mutation probes on explicitly isolated databases.
 - [ ] **QA-002** Create disposable test accounts instead of reusing demo users.
-- [ ] **QA-003** Preserve recoverable fixture keys on interrupted encryption tests.
 - [ ] **QA-004** Stop resetting global rate limits in test cleanup.
 - [ ] **QA-005** Add an overlay smoke for click-outside, Escape and stacking.
 - [ ] **QA-006** Add a Cap failure and retry browser smoke.
@@ -220,7 +186,6 @@ Start with `CONTRIBUTING.MD; docs/self-hosting/native.md; docs/self-hosting/setu
 - [ ] **OPS-002** Keep normal pushes directly to main within the user-authorized workflow.
 - [ ] **OPS-003** Commit verified changes in small coherent batches.
 - [ ] **OPS-005** Keep localhost demo source synchronized with committed main.
-- [ ] **OPS-007** Document safe current commands for encryption fixtures.
 - [ ] **OPS-008** Publish complete versioned client asset snapshots. The reviewed index for each pin is published as the `client-<buildNumber>` GitHub release and `scripts/client.js` downloads it, see [client-patches.md](client-patches.md#reviewed-client-releases). The assets still come from discord.com, so a build whose assets Discord deletes cannot be installed fresh.
 - [ ] **OPS-009** Verify deployment health and service restart behavior. [native.md](../self-hosting/native.md) documents the dedicated service account, systemd unit and health checks. A fresh-host installation, restart and restore exercise remains to be run.
 - [ ] **OPS-010** Keep private keys, credentials and test accounts out of Git. Runtime environment variants are ignored while `.env.example` stays public, and a regression covers environment files, recovery keys, generated account files and client caches. Arbitrary filenames and historical secret scanning remain open.
@@ -248,15 +213,11 @@ These are audit targets, not findings. Record a reproducible exploit or a concre
 - [ ] **SEC-006** Verify path traversal and symlink containment for storage adapters.
 - [ ] **SEC-007** Audit admin authorization and user impersonation boundaries.
 - [ ] **SEC-008** Add meaningful regression checks for confirmed vulnerabilities and document remaining gaps.
-- [ ] **SEC-015** Fix DNS rebinding and byte bounds in general public URL fetching, webhook avatars and embeds. The DNS-pinned helper is described in [limits.md](../security/limits.md#fetching-urls-that-users-pick); live integration and a full E2EE run are pending, and ActivityHost suffix matching and interaction transports remain separate review targets.
 
 ## Official inbox and announcements
 
 - [ ] **ADM-016** Add authenticated downloads of official-DM attachments. Validate exact official membership and signed attachment metadata; stream decrypted bytes with no-store and filename safety; never return file keys to dashboard JSON. Test roundtrip and copied attachment/channel rejection.
 - [ ] **ADM-017** Add official-send idempotency and ambiguous-network-result handling. Bind a stable request/message ID to operator/target/body fingerprint; retries must return the existing message without duplicate sends or altered-body acceptance.
-- [ ] **ADM-018** Repair support actions in encrypted Official safety DMs. Standing overrides without a violation showed a raw embed-field dump and an empty call to action. Remaining: coordinated sender, client and E2EE integration and a native click check on new and legacy DMs with `SAFETY_CTA_SMOKE=1 scripts/dev/safety-cta-smoke.mjs`. No key or history migration and no plaintext fallback.
-- [ ] **ADM-019** Replace the forced-ID Official inbox with a two-pane user directory and chat. Every ordinary user is searchable in pages of 50, Official incoming replies sort first by newest, then outgoing-only conversations, then other users, and narrow screens stack the panes. Remaining: a coordinated demo rollout and a native encrypted send and reply check through the official-inbox smoke.
-- [ ] **QA-015** Capture official inbox narrow/mobile/keyboard render and real encrypted roundtrip evidence after integration. Verify drafts survive failed send and unsent draft navigation prompts.
 - [ ] **PERF-018** Profile official history reads before allowing larger transcript pages. Pages hold 20 messages, and the helper verifies each persisted envelope and the managed sender. Measure query counts and identity and key reads, and optimize without removing per-message membership or signature validation.
 - [ ] **PERF-019** Reduce Official history request work without caching keys or identities across requests. A request-local four-worker batch exists; live measurement and final integration are pending.
 - [ ] **ANN-006** Finish native announcement file preview and inline image/video dimensions/duration parity.

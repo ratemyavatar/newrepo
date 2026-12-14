@@ -1,6 +1,5 @@
 import { Request, Response, Router } from "express";
 import { route } from "@spacebar/api/middlewares";
-import { revokeStaleE2eeDevices } from "@spacebar/api/util";
 import { PushDevice, Session } from "@spacebar/database";
 import { emitEvent } from "@spacebar/util";
 
@@ -42,7 +41,6 @@ router.post(
             event: "SB_SESSION_REMOVE",
             origin: "Self logout",
         });
-        await revokeStaleE2eeDevices(req.user_id);
     },
 );
 

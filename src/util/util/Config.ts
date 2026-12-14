@@ -4,7 +4,7 @@ import { OrmUtils } from "../imports";
 import { ConfigValue } from "../config";
 import { ConfigEntity } from "../../database/entities";
 import { JsonValue } from "@protobuf-ts/runtime";
-import { bold, red, redBright } from "picocolors";
+import { bold, redBright } from "picocolors";
 import { DEFAULT_INSTANCE_NAME } from "../config/types/ClientConfiguration";
 import { AUTOMOD_POLICY_KEYS } from "../config/types/AutomodConfiguration";
 
@@ -48,13 +48,11 @@ async function loadConfig() {
 
     const identityBlockedTerms = config.user?.identityBlockedTerms;
     const automodWordLists = config.automod?.wordLists;
-    const federationPeers = config.federation?.peers;
     const storedLists = AUTOMOD_STRING_LISTS.map((path) => [path, readPath(config, path)] as const);
     config = OrmUtils.mergeDeep({}, { ...new ConfigValue() }, config);
     if (Array.isArray(identityBlockedTerms)) config.user.identityBlockedTerms = [...identityBlockedTerms];
     if (Array.isArray(automodWordLists)) config.automod.wordLists = automodWordLists.map((list) => ({ ...list, terms: [...(list.terms ?? [])] }));
     for (const [path, stored] of storedLists) if (Array.isArray(stored)) writePath(config, path, [...stored]);
-    if (Array.isArray(federationPeers)) config.federation.peers = [...federationPeers];
     replaceStaleDefaults(config);
     delete (config.security?.captcha as { service?: unknown } | undefined)?.service;
 

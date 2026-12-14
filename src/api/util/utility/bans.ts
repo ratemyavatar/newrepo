@@ -1,3 +1,4 @@
+import { notifyGuildRemoval } from "./safetyNotices";
 import { AuditLog, Ban, Guild, GuildInsights, Member, Message, User, VoiceChannels } from "@spacebar/database";
 import {
     DiscordApiErrors,
@@ -158,6 +159,12 @@ export async function banUsers(opts: { guild_id: string; user_ids: string[]; exe
             } satisfies GuildBanAddEvent),
         ),
     ]);
+    void notifyGuildRemoval(
+        "ban",
+        guild_id,
+        humans.map((member) => member.id),
+        reason,
+    );
     return { banned: [...targetIds], unknown };
 }
 

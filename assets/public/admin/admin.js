@@ -964,8 +964,8 @@ const runJump = debounce(async (query) => {
   renderJump(query, [], "Searching…");
   const search = (path) => api(path, { signal: controller.signal }).catch((error) => (error.status === 499 ? null : { error }));
   const [users, guilds] = await Promise.all([
-    access.users ? search(`/admin/users?${new URLSearchParams({ q: query, origin: "all", limit: 5 })}`) : null,
-    access.guilds && !ip ? search(`/admin/guilds?${new URLSearchParams({ q: query, origin: "all", limit: 5 })}`) : null,
+    access.users ? search(`/admin/users?${new URLSearchParams({ q: query, limit: 5 })}`) : null,
+    access.guilds && !ip ? search(`/admin/guilds?${new URLSearchParams({ q: query, limit: 5 })}`) : null,
   ]);
   if (generation !== jump.generation || $("#nav-search").value.trim() !== query) return;
   const groups = [];
@@ -979,7 +979,7 @@ const runJump = debounce(async (query) => {
       label: ip ? `Accounts on this address (${fmtNumber(users.total)})` : `People (${fmtNumber(users.total)})`,
       items: users.users.map((u) => ({
         open: () => openUser(u.id),
-        render: html`${avatar(u)}<span class="jump-main"><strong>${userName(u)}</strong><span class="muted">${userTag(u)}${u.email ? ` · ${u.email}` : ""}${u.federated_instance ? ` · ${u.federated_instance}` : ""}${u.disabled ? " · disabled" : ""}</span></span>`,
+        render: html`${avatar(u)}<span class="jump-main"><strong>${userName(u)}</strong><span class="muted">${userTag(u)}${u.email ? ` · ${u.email}` : ""}${u.disabled ? " · disabled" : ""}</span></span>`,
       })),
     });
   if (guilds?.guilds?.length)
@@ -987,7 +987,7 @@ const runJump = debounce(async (query) => {
       label: `Servers (${fmtNumber(guilds.total)})`,
       items: guilds.guilds.map((g) => ({
         open: () => openGuild(g.id),
-        render: html`${guildIcon(g)}<span class="jump-main"><strong>${g.name}</strong><span class="muted">${plural(g.member_count, "member")}${g.federated_instance ? ` · ${g.federated_instance}` : ""}</span></span>`,
+        render: html`${guildIcon(g)}<span class="jump-main"><strong>${g.name}</strong><span class="muted">${plural(g.member_count, "member")}</span></span>`,
       })),
     });
   if (users?.total > users?.users?.length && !ip)
@@ -1183,45 +1183,6 @@ const RESOURCE_LIMITS = {
     ],
   ],
 };
-
-const E2EE_LIMITS = [
-  [
-    "maxEnvelopeBytes",
-    "Largest encrypted message",
-    "Bytes. Discord-sized messages fit in the default 65536.",
-    1024,
-  ],
-  [
-    "maxEnvelopeDevices",
-    "Devices per encrypted message",
-    "How many recipient devices one message can be encrypted for.",
-    1,
-  ],
-  [
-    "pendingDeviceTtlHours",
-    "Unapproved device lifetime",
-    "Hours before a browser that was never approved is revoked.",
-    1,
-  ],
-  [
-    "deviceRegistrationsPerHour",
-    "New devices per hour",
-    "Per account. Re-signing a known device doesn't count.",
-    1,
-  ],
-  [
-    "deviceUpdatesPerHour",
-    "Device updates per hour",
-    "Per account, for re-signing devices that already exist.",
-    1,
-  ],
-  [
-    "keyQueriesPerMinute",
-    "Key lookups per minute",
-    "Per account, for fetching other people's device keys.",
-    1,
-  ],
-];
 
 const getPath = (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj);
 const setPath = (obj, path, value) => {
@@ -1532,11 +1493,6 @@ ${(s.register.blacklistedUsernames ?? []).join("\n")}</textarea>
                         </div>
                     </div>
                 </div>
-                <div class="card">
-                    <h2>Encrypted DMs</h2>
-                    <p class="muted" style="margin:0 0 14px">Limits for end-to-end encrypted conversations. They apply right away.</p>
-                    <div class="form-grid">${E2EE_LIMITS.map(([key, label, hint, min]) => number(`e2ee.${key}`, label, hint, min))}</div>
-                </div>
                 <div class="form-actions">
                     <button class="btn" type="reset">Discard changes</button>
                     <button class="btn primary" type="submit">Save settings</button>
@@ -1699,7 +1655,7 @@ function latestList(view, results, status) {
 
 /* ---------- users ---------- */
 
-const usersState = { q: "", filter: "all", origin: "local", sort: "newest", offset: 0, limit: 50, selected: new Set() };
+const usersState = { q: "", filter: "all", sort: "newest", offset: 0, limit: 50, selected: new Set() };
 const USER_SORTS = [
   ["newest", "Newest first"],
   ["oldest", "Oldest first"],
@@ -1739,7 +1695,7 @@ const describeRemoval = ({ action, deleteMessages }) =>
     ? "The accounts and every message they sent are deleted permanently. This can't be undone."
     : `They're signed out everywhere and can't sign in until you enable them again.${deleteMessages ? " Every message they sent is deleted, and deleted messages can't be restored." : ""}`;
 const IP_BAN_EFFECT =
-  "Registration and sign-in from this address are refused and tokens used from it stop working. Staff accounts and people from other instances are never caught.";
+  "Registration and sign-in from this address are refused and tokens used from it stop working. Staff accounts are never caught.";
 const IP_LIFT_EFFECT = "People can register and sign in from this address again. Bans that spread from it to accounts are lifted too.";
 
 const removalSummary = (action, totals) =>
@@ -1787,7 +1743,7 @@ async function renderUsers(view) {
   const [, , requested] = location.hash.split("/");
   const canSeeBans = state.overview.access.reports;
   const sub = requested === "bans" && !canSeeBans ? "" : requested;
-  const current = ["ips", "remote", "bans"].includes(sub) ? sub : "";
+  const current = ["ips", "bans"].includes(sub) ? sub : "";
   const tab = (key, href, label) =>
     html`<a class="btn small ${current === key ? "primary" : ""}" href="${href}" ${current === key ? raw('aria-current="page"') : ""}>${label}</a>`;
   const tabs = html`<div class="row view-switch" role="navigation" aria-label="Users views">
@@ -1795,12 +1751,6 @@ async function renderUsers(view) {
   </div>`;
   if (sub === "ips") return renderIps(view, tabs);
   if (sub === "bans") return renderIpBans(view, tabs);
-  const remote = sub === "remote";
-  if (usersState.origin !== (remote ? "remote" : "local")) {
-    usersState.origin = remote ? "remote" : "local";
-    usersState.offset = 0;
-    usersState.selected.clear();
-  }
 
   mount(
     view,
@@ -1808,11 +1758,7 @@ async function renderUsers(view) {
             <div class="page-head">
                 <div>
                     <h1>Users</h1>
-                    <p class="muted">${
-                      remote
-                        ? "People from other instances that this instance stores because they share a server or a DM with someone here. Their home instance owns their profiles, so you can only disable, suspend or delete them here. Block them or their instance on the Federation page."
-                        : "Accounts registered on this instance. Search by name, @handle, name#1234, email, ID or IP address. Open a user to edit, suspend or ban them."
-                    }</p>
+                    <p class="muted">Accounts registered on this instance. Search by name, @handle, name#1234, email, ID or IP address. Open a user to edit, suspend or ban them.</p>
                 </div>
             </div>
             ${tabs}
@@ -1861,7 +1807,7 @@ async function renderUsers(view) {
   const canBulk = removalActions().length > 0;
   const requests = latestList(view, results, $("#user-status", view));
   let lastTotal = 0;
-  const query = () => ({ q: usersState.q, filter: usersState.filter, origin: usersState.origin });
+  const query = () => ({ q: usersState.q, filter: usersState.filter });
   const syncBulk = () => {
     const count = usersState.selected.size;
     bulk.hidden = !count;
@@ -1905,7 +1851,7 @@ async function renderUsers(view) {
                                           <tr>
                                               ${canBulk ? html`<th style="width:1%"><input type="checkbox" id="user-select-page" aria-label="Select every user on this page" /></th>` : ""}
                                               <th>User</th>
-                                              <th class="hide-sm">${remote ? "Instance" : "Email"}</th>
+                                              <th class="hide-sm">Email</th>
                                               <th class="hide-sm">Joined</th>
                                               <th>Flags</th>
                                           </tr>
@@ -1922,7 +1868,7 @@ async function renderUsers(view) {
                                                           </div>
                                                       </td>
                                                       <td class="hide-sm">${
-                                                        (remote ? u.federated_instance : u.email) ||
+                                                        u.email ||
                                                         html`
                                                           <span class="muted">—</span>
                                                         `
@@ -1937,9 +1883,7 @@ async function renderUsers(view) {
                               </div>
                               ${pager(total, usersState)}
                           `
-            : usersState.q || usersState.filter !== "all"
-              ? emptyCard("No accounts match this search and filter.", "Clear search and filter")
-              : emptyCard("No users from other instances are stored here. They appear once people here talk to someone on another instance.", "Show local accounts"),
+            : emptyCard("No accounts match this search and filter.", "Clear search and filter"),
         );
         $("[data-empty-action]", results)?.addEventListener("click", () => {
           if (!usersState.q && usersState.filter === "all") {
@@ -2181,7 +2125,7 @@ async function renderIpBans(view, tabs) {
         <div>
           <h1>Users</h1>
           <p class="muted">
-            Addresses that can't register or sign in. Staff set bans here, from an address or through a raid action. A spread ban came from another ban, names it and is lifted together with it. Staff accounts and people from other instances are never caught, and private, loopback and shared addresses can't be banned.
+            Addresses that can't register or sign in. Staff set bans here, from an address or through a raid action. A spread ban came from another ban, names it and is lifted together with it. Staff accounts are never caught, and private, loopback and shared addresses can't be banned.
           </p>
         </div>
       </div>
@@ -2564,7 +2508,6 @@ function flagNames(u) {
   if (u.bot) names.push("BOT");
   if (u.verified) names.push("VERIFIED_EMAIL");
   if (u.premium_type) names.push(`PREMIUM_TYPE_${u.premium_type}`);
-  if (u.federated_instance) names.push("FEDERATED");
   return names;
 }
 
@@ -2595,7 +2538,7 @@ function userInfoCard(u) {
       ${field("User Since", fmtDate(u.created_at))}
       ${field("Last Seen", lastSeen ? fmtDate(lastSeen) : html`<span class="muted">Never</span>`)}
       ${latestIp ? field("Last IP", html`<span class="zen-loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z" /></svg><code>${latestIp}</code></span>`) : ""}
-      ${u.federated_instance ? field("Home instance", u.federated_instance) : field("Email", u.email ? html`<span>${u.email}${u.verified ? html` <span class="zen-verified">(verified)</span>` : html` <span class="zen-unverified">(unverified)</span>`}</span>` : html`<span class="muted">None</span>`)}
+      ${field("Email", u.email ? html`<span>${u.email}${u.verified ? html` <span class="zen-verified">(verified)</span>` : html` <span class="zen-unverified">(unverified)</span>`}</span>` : html`<span class="muted">None</span>`)}
       ${field("Usage Statistics", `${plural(u.session_count ?? 0, "session")}, ${plural(u.guilds?.length ?? 0, "server")}`)}
       ${field("Nitro", u.premium_type ? `${NITRO_TIERS.find(([tier]) => tier === u.premium_type)?.[1] ?? `Tier ${u.premium_type}`}${u.premium_since ? ` since ${fmtDay(u.premium_since)}` : ""}` : "No")}
       ${field("User Flags", flags.length ? html`<span class="zen-chips">${flags.map((name) => html`<span class="zen-chip">${name}</span>`)}</span>` : html`<span class="muted">None</span>`)}
@@ -2640,8 +2583,7 @@ function userBadges(u) {
   if (u.join_status === "pending") badges.push(html`<span class="badge warn">Waiting for approval</span>`);
   if (u.join_status === "rejected") badges.push(html`<span class="badge danger">Rejected</span>`);
   if (u.tag && u.tag !== "none") badges.push(nameTag(u.tag, u.bot));
-  if (u.federated_instance) badges.push(html`<span class="badge info">From ${u.federated_instance}</span>`);
-  else if (!u.verified && !u.bot)
+  if (!u.verified && !u.bot)
     badges.push(
       html`
         <span class="badge warn">Unverified</span>
@@ -2774,11 +2716,7 @@ async function openUser(id, reload) {
   const access = state.overview.access;
   const isOperator = access.operator;
   const isSelf = u.id === state.me.id;
-  const home = u.federated_instance;
-  const federationLink = isOperator
-    ? html`<a href="#/federation">Federation page</a>`
-    : "Federation page, which needs the operator right";
-  const editsAccount = !home && (access.manage_users || access.support || (access.moderate && !isSelf) || isOperator);
+  const editsAccount = (access.manage_users || access.support || (access.moderate && !isSelf) || isOperator);
 
   mount(
     body,
@@ -2792,50 +2730,21 @@ async function openUser(id, reload) {
                 </div>
             </div>
             ${userBadges(u)}
-            <p class="record-via muted">Via ${home ? `federation from ${home}` : "registration"} · Created ${fmtDate(u.created_at)}</p>
+            <p class="record-via muted">Via registration · Created ${fmtDate(u.created_at)}</p>
             <div class="zenbar-head" data-pane="right">${state.overview.instance.name} Zenbar</div>
             ${
-              (isOperator && !u.bot && !u.system && !home) || access.audit
+              (isOperator && !u.bot && !u.system) || access.audit
                 ? html`<details class="card zen-card" open data-pane="right">
                       <summary>Staff Copilot</summary>
                       <div class="stack" style="gap:8px">
-                          ${isOperator && !u.bot && !u.system && !home ? html`<a class="btn primary block" href="#/official/${u.id}">Message as Official</a>` : ""}
+                          ${isOperator && !u.bot && !u.system ? html`<a class="btn primary block" href="#/official/${u.id}">Message as Official</a>` : ""}
                           ${access.audit ? html`<a class="btn block" href="#/audit" id="user-audit">Staff actions on this account</a>` : ""}
                       </div>
                   </details>`
                 : ""
             }
             ${userInfoCard(u)}
-            ${
-              home
-                ? html`<div class="card stack" id="user-home" data-pane="left">
-                      <h3>Account on ${home}</h3>
-                      <p class="muted" style="margin:0">
-                          This person's account lives on ${home}, and this instance keeps a copy because they share a server or a DM with someone here. ${home} owns their profile and
-                          account, so their name, avatar, bio, badges and settings can only change there and are read-only here. You can disable or suspend the copy on this
-                          instance, or block them or ${home} on the ${federationLink}.
-                      </p>
-                      <div class="list">
-                          <div class="list-item"><span class="grow muted">Home instance</span><span>${home}</span></div>
-                          <div class="list-item"><span class="grow muted">Federated ID</span>${u.canonical ? html`<code>${u.canonical}</code>` : html`<span class="muted">Unknown</span>`}</div>
-                          <div class="list-item"><span class="grow muted">Created on ${home}</span><span>${fmtDate(u.created_at)}</span></div>
-                          <div class="list-item"><span class="grow muted">Display name</span><span>${u.global_name || "Not set"}</span></div>
-                          <div class="list-item"><span class="grow muted">Pronouns</span><span>${u.pronouns || "Not set"}</span></div>
-                      </div>
-                      ${u.bio ? html`<p style="margin:0;white-space:pre-wrap">${u.bio}</p>` : ""}
-                  </div>
-                  <form id="shadow-form" class="card stack" data-pane="left">
-                      <h3>On this instance</h3>
-                      <label class="toggle"
-                          ><input type="checkbox" name="disabled" ${u.disabled ? raw("checked") : ""} /><span
-                              >Disabled here<span class="hint">Refuses what they send through federation to servers and DMs hosted here, such as messages and reactions. Their account on ${home} is not affected.</span></span
-                          ></label
-                      >
-                      <div class="form-actions"><button class="btn primary" type="submit">Save</button></div>
-                  </form>`
-                : ""
-            }
-            <section class="card stack" id="ips-card" data-pane="right" ${home ? raw("hidden") : ""}>
+            <section class="card stack" id="ips-card" data-pane="right">
                 <h3>IP addresses (${fmtNumber(u.ips?.length ?? 0)})</h3>
                 ${
                   u.ips?.length
@@ -2864,7 +2773,7 @@ async function openUser(id, reload) {
                 }
             </section>
             ${
-              !home && (u.join_reason || u.join_status)
+              (u.join_reason || u.join_status)
                 ? html`<div class="card stack" id="user-join">
                       <h3>Why they want to join</h3>
                       ${u.join_reason ? html`<p class="automod-reason" style="margin:0;white-space:pre-wrap">${u.join_reason}</p>` : html`<p class="muted" style="margin:0">No reason given.</p>`}
@@ -2883,14 +2792,14 @@ async function openUser(id, reload) {
               u.suspended_until && new Date(u.suspended_until) > new Date()
                 ? html`<div class="card stack" id="user-suspension">
                       <h3>Suspended</h3>
-                      <p class="muted" style="margin:0">${home ? "Can't act on this instance" : "Can't sign in"} until ${fmtDate(u.suspended_until)}. The suspension lifts by itself then.</p>
+                      <p class="muted" style="margin:0">Can't sign in until ${fmtDate(u.suspended_until)}. The suspension lifts by itself then.</p>
                       ${access.moderate ? html`<div class="row"><button class="btn small" type="button" data-lift ${isSelf ? raw("disabled") : ""}>Lift suspension now</button></div>` : ""}
                   </div>`
                 : ""
             }
 
             ${
-              home || access.manage_users
+              access.manage_users
                 ? ""
                 : html`<div class="card" data-pane="left">
                       <h3>Profile</h3>
@@ -3018,15 +2927,11 @@ async function openUser(id, reload) {
                 : ""
             }
 
-            ${
-              home
-                ? ""
-                : html`<div class="card stack" id="staff-roles-card" data-pane="left"></div>
+            ${html`<div class="card stack" id="staff-roles-card" data-pane="left"></div>
                       ${access.reports ? html`<div class="card stack" id="standing-card"></div>` : ""}
                       <div class="card stack" id="security-card" data-pane="right"></div>
                       <div class="card stack" id="sessions-card"></div>
-                      <div class="card stack" id="invites-card"></div>`
-            }
+                      <div class="card stack" id="invites-card"></div>`}
 
             ${
               u.guilds.length
@@ -3064,16 +2969,7 @@ async function openUser(id, reload) {
                 : ""
             }
             ${
-              home && access.manage_users
-                ? html`<div class="card danger-zone stack" data-pane="right">
-                      <h3>Danger zone</h3>
-                      <p class="muted" style="margin:0">
-                          Deletes this instance's copy of the account with its messages, DMs and memberships here. Their account on ${home} stays. The copy comes back if they
-                          talk to someone here again, so block them on the ${federationLink} to keep them out.
-                      </p>
-                      <div><button class="btn danger" id="ban-user" type="button">Delete this copy</button></div>
-                  </div>`
-                : !home && !isSelf && access.manage_users
+              !isSelf && access.manage_users
                 ? html`
                     <div class="card danger-zone stack" data-pane="right">
                       <h3>Danger zone</h3>
@@ -3097,8 +2993,7 @@ async function openUser(id, reload) {
         `,
   );
 
-  if (!home)
-    import("/admin/user-customization.js")
+  import("/admin/user-customization.js")
       .then(({ mountUserCustomization }) => {
         if (body.isConnected && !$("#drawer").hidden) mountUserCustomization(body, u, { api, toast, editable: access.manage_users });
       })
@@ -3110,19 +3005,6 @@ async function openUser(id, reload) {
     staffAuditState.target_id = u.id;
     if (location.hash === "#/audit") route();
     else location.hash = "#/audit";
-  });
-  $("#shadow-form", body)?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const saved = await act(
-      $("button[type=submit]", form),
-      () => api(`/admin/users/${u.id}`, { method: "PATCH", body: { disabled: form.disabled.checked } }),
-      form.disabled.checked ? "Disabled on this instance" : "Enabled on this instance",
-    );
-    if (saved && form.isConnected && !$("#drawer").hidden && !form.dataset.dirty) {
-      reload?.();
-      openUser(u.id, reload);
-    }
   });
   for (const button of $$("[data-join]", body))
     button.addEventListener("click", async () => {
@@ -3483,22 +3365,20 @@ async function openUser(id, reload) {
       }
     });
   };
-  if (!home) {
-    if (standing) renderStanding();
-    renderUserStaffRoles(u);
-    renderUserSecurity(u);
-    renderUserSessions(u);
-    renderUserInvites(u);
-  }
+  if (standing) renderStanding();
+  renderUserStaffRoles(u);
+  renderUserSecurity(u);
+  renderUserSessions(u);
+  renderUserInvites(u);
   for (const button of $$("[data-open-ip]", body)) button.addEventListener("click", () => openIp(button.dataset.openIp, reload));
 
   $("#ban-persist")?.addEventListener("change", (e) => {
     $("#ban-user").textContent = e.target.checked ? "Delete & ban user" : "Delete user";
   });
   $("#ban-user")?.addEventListener("click", async (e) => {
-    const ban = !home && $("#ban-persist").checked;
+    const ban = $("#ban-persist").checked;
     if (
-      !await confirmDialog({ title: home ? `Delete this copy of ${userName(u)}?` : `Delete ${userName(u)}${ban ? " and ban them" : ""}?`, message: home ? `Their messages, DMs and memberships here go with it. Their account on ${home} stays.` : `The account, its messages, DMs and memberships are deleted and owned servers go to the next-highest member.${ban ? " They can't register again." : ""} This can't be undone.`, confirm: home ? "Delete copy" : ban ? "Delete and ban" : "Delete user" })
+      !await confirmDialog({ title: `Delete ${userName(u)}${ban ? " and ban them" : ""}?`, message: `The account, its messages, DMs and memberships are deleted and owned servers go to the next-highest member.${ban ? " They can't register again." : ""} This can't be undone.`, confirm: ban ? "Delete and ban" : "Delete user" })
     )
       return;
     const reason =
@@ -4219,7 +4099,6 @@ const REPORT_TYPES = {
   stage_channel: "Stage",
   application: "App",
   widget: "Profile widget",
-  federated_automod: "Automod on another instance",
 };
 const REPORT_STATUSES = [
   ["open", "Open", "warn"],
@@ -4423,7 +4302,6 @@ function openReport(r, reload) {
                           <div class="row" style="justify-content:space-between">
                               <h3 style="margin:0">${r.type === "widget" ? `Reported widget${snap.name ? `: ${snap.name}` : ""}` : "Reported message"}</h3>
                               <span class="row" style="gap:6px">
-                              ${snap.encrypted ? (snap.encrypted.verified ? html`<span class="badge ok">Verified encrypted text</span>` : html`<span class="badge warn">Encrypted, not verified</span>`) : ""}
                               ${
                                 r.type === "widget"
                                   ? ""
@@ -4465,19 +4343,8 @@ function openReport(r, reload) {
                                     </div>`
                               : ""
                           }
-                          ${
-                            snap.encrypted?.files?.length
-                              ? html`<span class="muted">Encrypted ${snap.encrypted.files.length === 1 ? "file" : "files"} not shown: ${snap.encrypted.files.join(", ")}</span>`
-                              : ""
-                          }
                           ${snap.embeds ? html`<span class="muted">${fmtNumber(snap.embeds)} ${snap.embeds === 1 ? "embed" : "embeds"} not shown</span>` : ""}
-                          ${
-                            snap.encrypted
-                              ? snap.encrypted.verified
-                                ? html`<span class="muted">This message was end-to-end encrypted. The reporter's client shared its key, and the server checked the sender's signature, so this is the text the sender sent.</span>`
-                                : html`<span class="muted">This message is end-to-end encrypted and its text couldn't be checked. ${snap.encrypted.reason ?? ""}</span>`
-                              : html`<span class="muted">This is how the message looked when it was reported.</span>`
-                          }
+                          <span class="muted">This is how the message looked when it was reported.</span>
                       </div>`
                 : ""
             }
@@ -4505,10 +4372,9 @@ function openReport(r, reload) {
                                             ${m.author ? html`<span class="ctx-avatar">${avatar(m.author)}</span>` : ""}
                                             <strong>${m.author ? userName(m.author) : "Unknown"}</strong>
                                             <span class="muted">${fmtDate(m.sent_at)}</span>
-                                            ${m.encrypted && !m.encrypted.verified ? html`<span class="badge">Encrypted, not shared</span>` : ""}
                                             <p>${
                                               m.content ||
-                                              html`<span class="muted">${m.encrypted && !m.encrypted.verified ? "The reporter couldn't read this one" : m.type && m.type !== 0 && m.type !== 19 ? "System message" : "No text"}</span>`
+                                              html`<span class="muted">${m.type && m.type !== 0 && m.type !== 19 ? "System message" : "No text"}</span>`
                                             }</p>
                                             ${m.files || m.embeds ? html`<span class="muted">${[m.files ? `${fmtNumber(m.files)} ${m.files === 1 ? "file" : "files"}` : "", m.embeds ? `${fmtNumber(m.embeds)} ${m.embeds === 1 ? "embed" : "embeds"}` : ""].filter(Boolean).join(", ")}</span>` : ""}
                                         </div>`,
@@ -4804,7 +4670,7 @@ async function renderAnnouncements(view) {
                 <div>
                     <h1>Announcements</h1>
                     <p class="muted">
-                        Sent as an encrypted direct message from <strong>${official.global_name || official.username}</strong>, the instance's official system account. Recipients without encryption keys wait until their account is ready.
+                        Sent as a direct message from <strong>${official.global_name || official.username}</strong>, the instance's official system account.
                     </p>
                 </div>
             </div>
@@ -4865,7 +4731,7 @@ async function renderAnnouncements(view) {
                                           <p style="margin:0;white-space:pre-wrap">${a.body}</p>
                                       </div>`,
                           )
-                        : emptyCard("No announcements yet. Write one above and it reaches everyone you pick as an encrypted message.", "Write announcement")
+                        : emptyCard("No announcements yet. Write one above and it reaches everyone you pick as a direct message.", "Write announcement")
                     }
                 </div>
             </div>
@@ -7190,7 +7056,7 @@ function openSticker(pack, sticker, refresh) {
 
 /* ---------- guilds ---------- */
 
-const guildsState = { q: "", origin: "local", sort: "newest", offset: 0, limit: 50 };
+const guildsState = { q: "", sort: "newest", offset: 0, limit: 50 };
 const GUILD_SORTS = [
   ["newest", "Newest first"],
   ["oldest", "Oldest first"],
@@ -7199,22 +7065,13 @@ const GUILD_SORTS = [
 ];
 
 async function renderGuilds(view) {
-  const remote = location.hash.split("/")[2] === "remote";
-  if (guildsState.origin !== (remote ? "remote" : "local")) {
-    guildsState.origin = remote ? "remote" : "local";
-    guildsState.offset = 0;
-  }
   mount(
     view,
     html`
             <div class="page-head">
                 <div>
                     <h1>Servers</h1>
-                    <p class="muted">${
-                      remote
-                        ? "Copies of servers hosted on other instances that people here joined. Their host instance owns their settings, channels and roles. Block a server or its instance on the Federation page."
-                        : "Every server hosted on this instance. Click one to edit, transfer or delete it."
-                    }</p>
+                    <p class="muted">Every server hosted on this instance. Click one to edit, transfer or delete it.</p>
                 </div>
             </div>
             <div class="row" style="margin-bottom:12px">
@@ -7233,7 +7090,6 @@ async function renderGuilds(view) {
   const load = async () => {
     const params = new URLSearchParams({
       q: guildsState.q,
-      origin: guildsState.origin,
       sort: guildsState.sort,
       limit: guildsState.limit,
     });
@@ -7266,9 +7122,7 @@ async function renderGuilds(view) {
                                                               <div>
                                                                   <strong class="row" style="gap:6px">${g.name}${g.tag ? tagChip(g.id, g.tag.tag, g.tag.badge_hash) : ""}</strong>
                                                                   ${
-                                                                    g.federated_instance
-                                                                      ? html`<span class="muted">Hosted on ${g.federated_instance}</span>`
-                                                                      : g.features.length
+                                                                    g.features.length
                                                                         ? html`<span class="muted">${g.features.slice(0, 3).join(", ")}${g.features.length > 3 ? "…" : ""}</span>`
                                                                         : ""
                                                                   }
@@ -7296,14 +7150,11 @@ async function renderGuilds(view) {
                           `
             : guildsState.q
               ? emptyCard("No servers match this search. Search by name or ID.", "Clear search")
-              : remote
-                ? emptyCard("No servers from other instances are stored here. They appear once people here join a server on another instance.", "Show local servers")
-                : emptyCard("No servers exist on this instance yet. People create them from the client.", "Open the client"),
+              : emptyCard("No servers exist on this instance yet. People create them from the client.", "Open the client"),
         );
         $("[data-empty-action]", results)?.addEventListener("click", () => {
           if (!guildsState.q) {
-            if (remote) location.hash = "#/guilds";
-            else location.href = APP_URL;
+            location.href = APP_URL;
             return;
           }
           guildsState.q = "";
@@ -7351,62 +7202,6 @@ async function openGuild(id, reload, openSection = "") {
     return mount(body, html`<p class="form-error">${e.message}</p>`);
   }
   if (!body.isConnected || $("#drawer").hidden) return;
-  if (g.federated_instance) {
-    const host = g.federated_instance;
-    mount(
-      body,
-      html`
-        <div class="ident">
-          ${guildIcon(g, "large")}
-          <div>
-            <h2>${g.name}</h2>
-            <code class="muted">${g.id}</code>
-          </div>
-        </div>
-        <div class="card stack" id="guild-home">
-          <h3>Server on ${host}</h3>
-          <p class="muted" style="margin:0">
-            This server is hosted on ${host}, and this instance keeps a copy because people here joined it. ${host} owns its name, icon, settings, channels and roles,
-            so they can only change there and are read-only here. To keep people here out of it, block the server or ${host} on the
-            ${state.overview.access.operator ? html`<a href="#/federation">Federation page</a>` : "Federation page, which needs the operator right"}.
-          </p>
-          <div class="list">
-            <div class="list-item"><span class="grow muted">Host instance</span><span>${host}</span></div>
-            <div class="list-item"><span class="grow muted">Federated ID</span>${g.canonical ? html`<code>${g.canonical}</code>` : html`<span class="muted">Unknown</span>`}</div>
-            <div class="list-item">
-              <span class="grow muted">Owner</span>
-              ${g.owner ? html`<span class="ident">${avatar(g.owner)}<span>${userName(g.owner)}</span></span>` : "None"}
-              ${g.owner && state.overview.access.users ? html`<button class="btn small ghost" id="open-owner" type="button">Open</button>` : ""}
-            </div>
-            <div class="list-item"><span class="grow muted">Members known here</span><span>${fmtNumber(g.member_count)}</span></div>
-            <div class="list-item"><span class="grow muted">Channels</span><span>${fmtNumber(g.channel_count)}</span></div>
-            <div class="list-item"><span class="grow muted">Description</span><span>${g.description || "Not set"}</span></div>
-          </div>
-        </div>
-        <div class="card danger-zone stack">
-          <h3>Danger zone</h3>
-          <p class="muted" style="margin:0">
-            Deletes this instance's copy of the server with its channels and messages here. The server itself stays on ${host}.
-          </p>
-          <div><button class="btn danger" id="guild-delete" type="button">Delete this copy</button></div>
-        </div>
-      `,
-    );
-    $("#open-owner", body)?.addEventListener("click", () => openUser(g.owner.id));
-    $("#guild-delete", body).addEventListener("click", async (e) => {
-      if (!await confirmDialog({ title: `Delete this copy of ${g.name}?`, message: `The server stays on ${host}. Only this instance's copy and its messages here are removed.`, confirm: "Delete copy" })) return;
-      const done = await act(
-        e.currentTarget,
-        () => api(`/admin/guilds/${g.id}`, { method: "DELETE" }),
-        `This instance's copy of ${g.name} was deleted`,
-      );
-      if (done !== undefined) {
-        closeDrawer();
-        reload?.();
-      }
-    });
-    return;
-  }
   const features = new Set(g.features);
 
   const renderFeatures = () =>
@@ -9176,7 +8971,7 @@ async function renderOfficialInbox(view) {
         messages.length
           ? messages.map(
               (message) =>
-                html`<article class="official-message"><div class="row"><strong class="grow">${message.author_id === data.official.id ? "Official" : userName(data.user)}</strong><time datetime="${message.timestamp}">${fmtDate(message.timestamp)}</time></div><p>${message.readable ? message.content : "This encrypted message could not be opened."}</p>${message.attachments.map((file) => html`<span class="muted">Attachment: ${file.filename}</span>`)}</article>`,
+                html`<article class="official-message"><div class="row"><strong class="grow">${message.author_id === data.official.id ? "Official" : userName(data.user)}</strong><time datetime="${message.timestamp}">${fmtDate(message.timestamp)}</time></div><p>${message.content}</p>${message.attachments.map((file) => html`<span class="muted">Attachment: ${file.filename}</span>`)}</article>`,
             )
           : html`
               <p class="muted">No messages yet.</p>

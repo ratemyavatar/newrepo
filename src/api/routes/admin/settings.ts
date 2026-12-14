@@ -88,7 +88,6 @@ const pickSettings = () => {
             register: pickRate(limits.rate.routes.auth.register),
         },
         externalRequests: { ...externalRequests },
-        e2ee: { ...limits.e2ee },
         limits: {
             user: { ...limits.user },
             guild: { ...limits.guild },
@@ -131,7 +130,7 @@ router.patch(
         right: "OPERATOR",
         spacebarOnly: true,
         requestBody: "AdminSettingsUpdateSchema",
-        description: "Update instance information, client branding, registration, instance invites, captcha, rate limits and e2ee limits",
+        description: "Update instance information, client branding, registration, instance invites, captcha and rate limits",
     }),
     async (req: Request, res: Response) => {
         const body = req.body as AdminSettingsUpdateSchema;
@@ -229,7 +228,6 @@ router.patch(
                         },
                     },
                 },
-                e2ee: body.e2ee ?? {},
             },
         } as unknown as Parameters<typeof Config.set>[0]);
         res.json(pickSettings());

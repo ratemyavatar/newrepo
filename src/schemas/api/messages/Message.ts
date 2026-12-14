@@ -1,6 +1,6 @@
 // TODO: remove entity import
 import { Sticker } from "@spacebar/database";
-import { E2eeEnvelope, Embed, MessageActivity, MessageComponent, PartialUser, Poll, PublicChannel, Snowflake, WebhookType } from "@spacebar/schemas";
+import { Embed, MessageActivity, MessageComponent, PartialUser, Poll, PublicChannel, Snowflake, WebhookType } from "@spacebar/schemas";
 import { PublicAttachment } from "./Attachments";
 import { MentionIdList } from "./IdLists";
 
@@ -69,7 +69,6 @@ export enum MessageType {
     REPORT_TO_MOD_BAN_USER = 61,
     REPORT_TO_MOD_CLOSED_REPORT = 62,
     EMOJI_ADDED = 63,
-    E2EE_ENABLED = 1000,
     UNHANDLED = 255,
 }
 
@@ -224,7 +223,6 @@ export interface PublicMessage {
     shared_client_theme?: SharedClientTheme;
     // spacebar extension
     webhook: PublicMessageWebhook;
-    encrypted?: E2eeEnvelope;
     soundboard_sounds?: MessageSoundboardSound[];
 }
 

@@ -14,7 +14,6 @@ import { Config } from "@spacebar/util/util";
 import {
     ApplicationCommandType,
     BaseMessageComponents,
-    E2eeEnvelope,
     Embed,
     EmbedType,
     MessageComponentType,
@@ -300,12 +299,6 @@ export class Message extends BaseClass {
     message_snapshots: MessageSnapshot[];
 
     @Column({ type: "jsonb", nullable: true })
-    encrypted?: E2eeEnvelope | null;
-
-    @Column({ type: "text", nullable: true, select: false })
-    authorship?: string | null;
-
-    @Column({ type: "jsonb", nullable: true })
     soundboard_sounds?: MessageSoundboardSound[] | null;
 
     @Column({ type: "jsonb", nullable: true })
@@ -459,7 +452,6 @@ export class Message extends BaseClass {
 
             author_id: undefined,
             member_id: undefined,
-            authorship: undefined,
             username: undefined,
             avatar: undefined,
             webhook_id: this.webhook_id ?? undefined,
@@ -473,7 +465,6 @@ export class Message extends BaseClass {
             mention_channels: this.mention_channels?.map((ch) => ch.toJSON()) ?? [],
             attachments: this.attachments?.map((att) => att.toJSON()) ?? [],
 
-            nonce: this.encrypted && !this.encrypted.mid ? (this.nonce ?? undefined) : undefined,
             tts: this.tts ?? false,
             guild: undefined,
             webhook: undefined,
@@ -519,7 +510,6 @@ export class Message extends BaseClass {
             pinned: this.pinned,
             thread: this.thread ? this.thread.toJSON() : this.thread,
             referenced_message: shallow ? undefined : this.referenced_message === null ? null : this.referenced_message?.toJSON(this.type !== MessageType.THREAD_STARTER_MESSAGE),
-            encrypted: this.encrypted ?? undefined,
             soundboard_sounds: this.soundboard_sounds?.length ? this.soundboard_sounds : undefined,
         } satisfies PublicMessage;
     }
