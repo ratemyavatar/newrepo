@@ -7,9 +7,10 @@ const CANDIDATE = /discord|discrod|fosscord|ディスコード/i;
 const brandText = (text: string, name: string) => {
     if (!CANDIDATE.test(text)) return text;
     const host = location.host;
+    const invites = String((window as { GLOBAL_ENV?: { INVITE_HOST?: string } }).GLOBAL_ENV?.INVITE_HOST || `${host}/invite`);
     return text
-        .replace(/https?:\/\/discord\.gg\//g, () => `${location.origin}/invite/`)
-        .replace(/(?<![\w@.-])discord\.gg\//g, () => `${host}/invite/`)
+        .replace(/https?:\/\/discord\.gg\//g, () => `https://${invites}/`)
+        .replace(/(?<![\w@.-])discord\.gg\//g, () => `${invites}/`)
         .replace(/https?:\/\/(?:www\.)?discord\.com(?![\w.-])/g, () => location.origin)
         .replace(/(?<![\w@./-])discord\.com(?![\w.-])/g, () => host)
         .replace(/DISCORD/g, (match) => (/741741/.test(text) ? match : name.toUpperCase()))

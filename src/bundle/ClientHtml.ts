@@ -52,6 +52,7 @@ export interface ClientEnvSettings {
     maxGroupDmRecipients: number;
     emailRequired: boolean;
     joinReason: ClientJoinReason | null;
+    inviteHost?: string | null;
 }
 
 export const baseGlobalEnv = (parsed: Record<string, unknown>) => Object.fromEntries(Object.entries(parsed).filter(([key]) => !ENDPOINT_KEYS.includes(key)));
@@ -78,7 +79,7 @@ export const clientEnvScript = (base: Record<string, unknown>, settings: ClientE
         MARKETING_ENDPOINT: \`//\${host}\`,
         WEBAPP_ENDPOINT: \`//\${host}\`,
         WIDGET_ENDPOINT: \`//\${host}/widget\`,
-        INVITE_HOST: \`\${host}/invite\`,
+        INVITE_HOST: ${json(settings.inviteHost ?? "")} || \`\${host}/invite\`,
         GUILD_TEMPLATE_HOST: \`\${host}/template\`,
         GIFT_CODE_HOST: \`\${host}/gift\`,
         PRIMARY_DOMAIN: host,

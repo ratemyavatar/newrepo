@@ -6,6 +6,7 @@ export class GeneralConfiguration {
     serverName: string | null = null;
     instanceDescription: string | null = null;
     frontPage: string | null = null;
+    inviteHost: string | null = "gacord.gg";
     tosPage: string | null = null;
     privacyPage: string | null = null;
     guidelinesPage: string | null = null;

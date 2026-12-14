@@ -92,7 +92,7 @@ const SWEEP_EVERY = 60_000;
 const HOUR = 60 * 60 * 1000;
 
 const LINK = /https?:\/\/(?:[^\s/@<>]+@)?([^\s/:?#<>]+)[^\s<>]*/gi;
-const INVITE = /(?:discord(?:app)?\.com\/invite|discord\.gg|\/invite)\/[\w-]{2,}/i;
+const INVITE = /(?:discord(?:app)?\.com\/invite|discord\.gg|gacord\.gg|\/invite)\/[\w-]{2,}/i;
 const EVERYONE = /(?<![\p{L}\p{N}_.+-])@(?:everyone|here)(?![\p{L}\p{N}_])/u;
 const CODE = /```[\s\S]*?```|`[^`\n]*`/g;
 

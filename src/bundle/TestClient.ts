@@ -209,6 +209,7 @@ const buildHtml = () => {
         maxGroupDmRecipients: Config.get().limits.channel.maxGroupDmRecipients,
         emailRequired: Config.get().register.email.required === true,
         joinReason: joinReasonEnv(),
+        inviteHost: Config.get().general.inviteHost?.trim() || null,
     });
 
     const patches = fs.existsSync(PATCH_PATH)
@@ -329,6 +330,12 @@ export default function TestClient(app: Application) {
         res.set("Cache-Control", "no-cache")
             .type("html")
             .send(renderAddFriend(requestOrigin(req), name));
+    });
+
+    app.get("/:code", (req, res, next) => {
+        const inviteHost = Config.get().general.inviteHost?.trim().toLowerCase();
+        if (!inviteHost || req.hostname.toLowerCase() !== inviteHost || !/^[\w-]{1,64}$/.test(req.params.code)) return next();
+        res.redirect(`/invite/${encodeURIComponent(req.params.code)}`);
     });
 
     app.get("/gift/:code", (req, res) => res.redirect(`/gifts/${encodeURIComponent(req.params.code)}`));

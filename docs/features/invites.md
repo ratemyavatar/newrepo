@@ -30,3 +30,7 @@ Instance invites, under People & servers, lists every invite with its creator, u
 The user drawer has an Invites card with the account's chain of inviters, its remaining invites, an Extra invites field from -1000 to 10000, the tree of accounts it brought in and a Disable everyone they brought in button. Disabling a branch disables each account, revokes their working invites and signs them out, up to 32 levels deep and 10,000 accounts. It skips staff accounts and your own account.
 
 Reading invites needs `VIEW_USERS`. Creating, revoking and setting extra invites need `MANAGE_USERS`, and disabling a branch from the user drawer needs `MODERATE_USERS`.
+
+## Server invite links
+
+Server invite links read `https://gacord.gg/<code>`, the way Discord's read `discord.gg/<code>`. `general.inviteHost` sets the host and defaults to `gacord.gg`; clearing it brings back `https://<instance>/invite/<code>`. The client recognises links on that host, so a pasted `gacord.gg` link shows the invite card in chat without the domain being registered. A browser outside the app only reaches the invite once the domain's DNS points at the server, which then redirects `/<code>` on that host to `/invite/<code>`. Links that still use `/invite/<code>` keep working.
