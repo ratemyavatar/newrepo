@@ -141,3 +141,5 @@ This fork shows no project credit on the homepage or the login page.
 The composer handles the expected HTTP 429 with code 20016 from slowmode without an unhandled rejection, keeps the failed message for the Resend message action and cleans up the draft as usual. Other send failures still reject.
 
 [dialog-dismissal.md](dialog-dismissal.md) lists how each owned dialog and popover dismisses and how the developer portal handles late responses.
+
+The Fosscord plugin always shows the Nitro row in the Home sidebar. Discord hides it from accounts younger than 14 days that have no subscription, which would hide free Nitro from every new account. See [nitro.md](../features/nitro.md).

@@ -13,6 +13,13 @@ export default definePlugin({
     gateway: () => `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`,
     patches: [
         {
+            find: '"nitro_tab_visibility"',
+            replacement: {
+                match: /null!=\i&&null!=\i&&Date\.now\(\)-\i\.getTime\(\)>12096e5/,
+                replace: "!0",
+            },
+        },
+        {
             find: '"wss:":"ws:"',
             replacement: {
                 match: /\/\^https\/\.test\("https:"\)/,
