@@ -419,6 +419,7 @@ export class Message extends BaseClass {
         })[];
         return {
             ...poll,
+            allow_multiselect: poll.allow_multiselect ?? false,
             layout_type: poll.layout_type ?? 1,
             results: {
                 is_finalized: poll.results?.is_finalized ?? false,
