@@ -6,6 +6,7 @@ Accounts start without Nitro. People get it through the client's own Nitro pages
 - **Renewal:** subscriptions renew on their own at the end of each period. Cancelling keeps Nitro until the period ends, and resubscribing before then keeps the streak.
 - **Tenure badges:** they unlock faster than on Discord. One day of Nitro counts as `defaults.user.premiumTenureScale` days (12 by default), so a year of tenure takes a month. Bronze unlocks after about 3 days, Platinum after a month and Opal after 6 months. Nitro Basic shows the plain Nitro badge without tenure. The badges are the real Nitro badges from mezotv/discord-badges (MIT, `assets/badge-icons/LICENSE-discord-badges.txt`).
 - **Server Boosts:** Nitro comes with 2 boosts. [boosting.md](boosting.md) covers them.
+- **Transaction History:** User Settings > Billing lists every Nitro and Server Boost subscription and Nitro gift at $0.00, with revoked gifts marked canceled. Custom badges bought with SOL show at their dollar price: pending while they wait for review, paid once approved, canceled if rejected.
 
 ## Gifting
 
