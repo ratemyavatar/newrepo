@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { route } from "@spacebar/api/middlewares";
 import { listDirectoryApplications } from "@spacebar/api/util/handlers/Application";
+import { Config } from "@spacebar/util";
 
 const router = Router({ mergeParams: true });
 
@@ -15,7 +16,7 @@ router.get("/", route({}), async (_req: Request, res: Response) => {
             platforms: 0,
             active_state: 1,
             flags: 0,
-            title: "Apps on this instance",
+            title: `Apps on ${Config.get().general.instanceName || "Gacord"}`,
             description: "",
             application_directory_collection_items: applications.map((application, position) => ({
                 id: application.id,

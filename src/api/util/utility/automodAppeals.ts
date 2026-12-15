@@ -57,7 +57,7 @@ export const describeRestriction = (restriction: AutomodAppealRestriction, rule:
     const when = at ? ` on ${new Date(at).toUTCString()}` : "";
     const what = restriction === "held" ? "held for review" : restriction;
     if (rule && RULE_REASONS[rule]) return `Automod ${what === "held for review" ? "held this account for review" : `${what} this account`}${when} for ${RULE_REASONS[rule]}.`;
-    if (restriction === "held") return "New accounts on this instance wait for a moderator to approve them.";
+    if (restriction === "held") return "New accounts wait for a moderator to approve them.";
     return `A moderator ${what} this account${when}.`;
 };
 

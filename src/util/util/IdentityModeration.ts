@@ -97,7 +97,7 @@ export function assertIdentityNameAllowed(value: string | null | undefined, fiel
     throw FieldErrors({
         [field]: {
             code: "NAME_NOT_ALLOWED",
-            message: "Choose a different name. This name is not allowed on this instance.",
+            message: "Choose a different name. This name is not allowed.",
         },
     });
 }

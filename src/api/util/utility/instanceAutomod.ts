@@ -233,7 +233,7 @@ export async function enforceNameAutomod(opts: {
     const match = instanceAutomodMatch(opts.name, true);
     if (!match || !opts.name) return;
     const { blocked } = await applyAutomodMatch({ user_id: opts.user_id, match, text: opts.name, source: opts.source, guild_id: opts.guild_id, channel_id: opts.channel_id });
-    if (blocked) throw FieldErrors({ [opts.field]: { code: "NAME_NOT_ALLOWED", message: "Choose a different name. This name is not allowed on this instance." } });
+    if (blocked) throw FieldErrors({ [opts.field]: { code: "NAME_NOT_ALLOWED", message: "Choose a different name. This name is not allowed." } });
 }
 
 export async function reverseAutomodAction(entry: AutomodAction, staff_id: string, reversal: "undo" | "not_a_match" | "false_positive") {

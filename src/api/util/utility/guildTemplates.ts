@@ -72,10 +72,10 @@ async function fetchDiscordTemplate(code: string): Promise<Template> {
  */
 export async function resolveGuildTemplate(input: string): Promise<Template> {
     const { allowDiscordTemplates, allowRaws, enabled } = Config.get().templates;
-    if (!enabled) throw new HTTPError("Template creation & usage is disabled on this instance.", 403);
+    if (!enabled) throw new HTTPError("Template creation & usage is disabled.", 403);
 
     if (input.startsWith("external:")) {
-        if (!allowRaws) throw new HTTPError("Importing raws is disabled on this instance.", 403);
+        if (!allowRaws) throw new HTTPError("Importing raws is disabled.", 403);
         return input.split("external:", 2)[1] as unknown as Template;
     }
 
@@ -88,7 +88,7 @@ export async function resolveGuildTemplate(input: string): Promise<Template> {
         if (template) return template;
     }
     if (!allowDiscordTemplates) {
-        if (forceDiscord) throw new HTTPError("Discord templates cannot be used on this instance.", 403);
+        if (forceDiscord) throw new HTTPError("Discord templates cannot be used here.", 403);
         throw DiscordApiErrors.UNKNOWN_GUILD_TEMPLATE;
     }
     return fetchDiscordTemplate(code);

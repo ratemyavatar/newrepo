@@ -161,7 +161,7 @@ export function validateHandle(name: string) {
 const isReserved = (name: string) => (settings().reserved ?? []).some((reserved) => reserved.toLowerCase() === name) || User.isUsernameBlacklisted(name);
 
 const ensureEnabled = () => {
-    if (!settings().enabled) throw new HTTPError("Handles are turned off on this instance", 403);
+    if (!settings().enabled) throw new HTTPError("Handles are turned off", 403);
 };
 
 const publicUser = (user?: Pick<User, "id" | "username" | "discriminator" | "global_name" | "avatar"> | null) =>

@@ -93,7 +93,7 @@ export function messageComponentErrors(components: unknown, flags: number) {
                     fail(`${field}.url`, "Link buttons require an HTTP or HTTPS URL.");
                 if (node.custom_id !== undefined) fail(`${field}.custom_id`, "Link buttons cannot have a custom ID.");
             } else if (node.url !== undefined) fail(`${field}.url`, "Interactive buttons cannot have a URL.");
-            if (node.sku_id !== undefined) fail(`${field}.sku_id`, "Purchase buttons are unavailable on this instance.");
+            if (node.sku_id !== undefined) fail(`${field}.sku_id`, "Purchase buttons are unavailable.");
             if (node.label !== undefined) text(node.label, 1, 80, `${field}.label`);
             if (!node.label && !node.emoji) fail(field, "Buttons require a label or emoji.");
         } else if ([3, 5, 6, 7, 8].includes(node.type)) {

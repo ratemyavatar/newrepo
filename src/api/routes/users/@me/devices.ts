@@ -35,7 +35,7 @@ async function parseWebPushToken(token: string) {
 
 async function parseDevice(rawProvider: string, rawToken: string) {
     const provider = rawProvider.toLowerCase();
-    if (provider === "webpush" && !vapidPublicKey()) throw invalid("Web push is disabled on this instance.");
+    if (provider === "webpush" && !vapidPublicKey()) throw invalid("Web push is disabled.");
     const subscription = provider === "webpush" ? await parseWebPushToken(rawToken) : null;
     return { provider, token: subscription?.endpoint ?? rawToken, keys: subscription?.keys ?? null };
 }

@@ -41,5 +41,5 @@ export function quarantineMessage(reason: QuarantineReason, config: AutomodQuara
                 : reason === "mentions"
                   ? `mention more than ${config.maxMentions} ${config.maxMentions === 1 ? "person" : "people"} or use @everyone`
                   : `start more than ${config.maxDms} new direct message${config.maxDms === 1 ? "" : "s"}`;
-    return `New accounts on this instance can't ${what} for their first ${config.hours} hours. This lifts on ${until}, or sooner if a moderator clears your account.`;
+    return `New accounts can't ${what} for their first ${config.hours} hours. This lifts on ${until}, or sooner if a moderator clears your account.`;
 }

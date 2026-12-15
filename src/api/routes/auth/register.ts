@@ -110,7 +110,7 @@ router.post(
             throw FieldErrors({
                 username: {
                     code: "DISABLED",
-                    message: "Registration is disabled on this instance",
+                    message: "Registration is disabled",
                 },
             });
         }
@@ -161,7 +161,7 @@ router.post(
                 action: "block",
                 text: joinReason,
             }).catch(() => undefined);
-            throw FieldErrors({ [reasonField]: { code: "JOIN_REASON_NOT_ALLOWED", message: "Your answer contains words that aren't allowed on this instance." } });
+            throw FieldErrors({ [reasonField]: { code: "JOIN_REASON_NOT_ALLOWED", message: "Your answer contains words that aren't allowed." } });
         }
 
         logTrace("Basic checks");

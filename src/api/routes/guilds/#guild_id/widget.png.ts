@@ -72,14 +72,14 @@ router.get(
         try {
             jimp ??= require("jimp");
         } catch {
-            throw new HTTPError("Widget images are not available on this instance.", 501);
+            throw new HTTPError("Widget images are not available.", 501);
         }
         const { Jimp, measureText } = jimp;
 
         const online = await Guild.countPresences(guild_id);
         const presence = `${online} Online`;
         const [small, medium, large] = await Promise.all([font("SANS_8_WHITE"), font("SANS_16_WHITE"), font("SANS_32_WHITE")]).catch(() => {
-            throw new HTTPError("Widget images are not available on this instance.", 501);
+            throw new HTTPError("Widget images are not available.", 501);
         });
         const fit = (text: string, f: any, width: number) => {
             if (measureText(f, text) <= width) return text;

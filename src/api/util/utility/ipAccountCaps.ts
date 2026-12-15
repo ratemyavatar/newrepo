@@ -73,7 +73,7 @@ export async function assertRegistrationIpCap(ip: string | undefined, username?:
     const accounts = await accountsRegisteredFrom(group);
     if (accounts.length < max) return;
     if (await logRefusal("registration", group, accounts.length, max, { username })) return;
-    const message = `This network already has ${max === 1 ? "an account" : `${max} accounts`} on this instance, which is the limit. Ask a moderator if you need another one.`;
+    const message = `This network already has ${max === 1 ? "an account" : `${max} accounts`}, which is the limit. Ask a moderator if you need another one.`;
     throw FieldErrors({ username: { code: "TOO_MANY_ACCOUNTS_ON_IP", message }, email: { code: "TOO_MANY_ACCOUNTS_ON_IP", message } });
 }
 
@@ -86,6 +86,6 @@ export async function assertLoginIpCap(ip: string | undefined, user: { id: strin
     const others = (await accountsSignedInFrom(group, sessionActiveDays)).filter((id) => id !== user.id);
     if (others.length < max) return;
     if (await logRefusal("login", group, others.length, max, user)) return;
-    const message = `${max === 1 ? "Another account is" : `${max} other accounts are`} already signed in from this network, which is the limit on this instance. Sign out of one of them first.`;
+    const message = `${max === 1 ? "Another account is" : `${max} other accounts are`} already signed in from this network, which is the limit. Sign out of one of them first.`;
     throw FieldErrors({ login: { code: "TOO_MANY_ACCOUNTS_ON_IP", message }, password: { code: "TOO_MANY_ACCOUNTS_ON_IP", message } });
 }

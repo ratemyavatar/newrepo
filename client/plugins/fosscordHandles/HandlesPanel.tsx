@@ -473,7 +473,7 @@ export function HandlesPanel() {
     const { overview, error } = useOverview();
     if (error && !overview) return <Paragraph style={{ color: "var(--text-danger, #f23f43)" }}>{error}</Paragraph>;
     if (!overview) return <Paragraph style={subtle}>Loading…</Paragraph>;
-    if (!overview.enabled) return <Paragraph style={subtle}>Handles are turned off on this instance.</Paragraph>;
+    if (!overview.enabled) return <Paragraph style={subtle}>Handles are turned off.</Paragraph>;
     return (
         <div className={Margins.top8}>
             <Heading tag="h3" className={Margins.bottom8}>

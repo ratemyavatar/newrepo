@@ -97,7 +97,7 @@ test("the appeal page finds which restriction blocks sign-in and why", async () 
     assert.equal(state.restriction_key, "suspended:a1");
     assert.match(state.reason, /^Automod suspended this account on .+ for sending too many messages too fast\.$/);
     const manual = await appeals.appealState({ id: "2", join_status: "pending" });
-    assert.equal(manual.reason, "New accounts on this instance wait for a moderator to approve them.");
+    assert.equal(manual.reason, "New accounts wait for a moderator to approve them.");
     assert.equal(manual.restriction_key, "held:manual");
     assert.deepEqual({ ...appeals.publicAppealState(await appeals.appealState({ id: "3" })) }, { restricted: false, can_appeal: false, appeal: null });
 });

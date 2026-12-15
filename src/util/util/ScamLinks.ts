@@ -437,7 +437,7 @@ export function findScamLink(content: string | null | undefined, options: ScamOp
             return { kind: "qr_login", host: link.host, brand: official?.name ?? null, reason: "a remote sign-in link that logs in whoever opens it" };
         if (isOwn || allowed.some((domain) => hostMatches(link.host, domain))) continue;
         if (options.extraDomains?.some((domain) => hostMatches(link.host, domain)))
-            return { kind: "listed", host: link.host, brand: null, reason: `${link.host} is on this instance's scam list` };
+            return { kind: "listed", host: link.host, brand: null, reason: `${link.host} is on the scam list` };
         if (options.remoteDomains?.size) {
             const parts = link.host.split(".");
             for (let index = 0; index < parts.length - 1; index++)

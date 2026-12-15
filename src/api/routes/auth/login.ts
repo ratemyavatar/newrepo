@@ -92,7 +92,7 @@ router.post(
         }
 
         await clearFailedLogins(user.id, req.ip);
-        if (!isStaffAccount(user, await loadStaffRoles())) await assertIpNotBanned(req.ip, "Sign-in from this network is blocked on this instance");
+        if (!isStaffAccount(user, await loadStaffRoles())) await assertIpNotBanned(req.ip, "Sign-in from this network is blocked");
 
         const appealHint = ` To see why or send an appeal, go to ${requestOrigin(req)}/appeal.`;
         const refuse = (code: string, message: string) => {
