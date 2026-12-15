@@ -47,5 +47,12 @@ export default definePlugin({
                 },
             ],
         },
+        {
+            find: 'location:"Integration Settings"',
+            replacement: {
+                match: /showTwitchCard:(\i)>0\|\|!\i&&\i,showYoutubeCard:(\i)>0\|\|!\i&&\i/,
+                replace: "showTwitchCard:$1>0,showYoutubeCard:$2>0",
+            },
+        },
     ],
 });

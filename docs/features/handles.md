@@ -2,7 +2,7 @@
 
 A handle is a username that someone owns. The handle you use is your username, and nobody else can take it while you own it, even when you're not using it. Handles can be claimed for free, bought and sold for crypto, swapped and switched between.
 
-Everything happens in **User Settings > Handles**, which replaces Discord's Connections page. The page keeps the Connections layout, with crypto wallets in place of connected accounts.
+Everything happens in **User Settings > Handles**, which replaces Discord's Connections page. The page keeps the Connections layout, with crypto wallets in place of connected accounts. Because there are no account connections, a server's **Integrations** settings only show the Twitch and YouTube rows when the server already has one of those integrations.
 
 ## Wallets
 
