@@ -4,8 +4,8 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const ts = require("typescript");
 
-const source = fs.readFileSync("src/api/util/handlers/CloudUploads.ts", "utf8");
-const ast = ts.createSourceFile("CloudUploads.ts", source, ts.ScriptTarget.Latest, true);
+const source = fs.readFileSync("src/api/util/handlers/CloudUploadCancel.ts", "utf8");
+const ast = ts.createSourceFile("CloudUploadCancel.ts", source, ts.ScriptTarget.Latest, true);
 const helper = ast.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === "cancelCloudUpload").getText(ast);
 
 class HTTPError extends Error {

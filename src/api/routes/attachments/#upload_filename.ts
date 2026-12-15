@@ -1,6 +1,6 @@
 import { Request, Response, Router } from "express";
 import { route } from "@spacebar/api/middlewares";
-import { cancelCloudUpload } from "@spacebar/api/util/handlers/CloudUploads";
+import { cancelCloudUpload } from "@spacebar/api/util/handlers/CloudUploadCancel";
 
 const router = Router({ mergeParams: true });
 
