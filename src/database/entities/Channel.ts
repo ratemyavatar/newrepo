@@ -348,7 +348,7 @@ export class Channel extends BaseClass {
 		}
 		**/
 
-        const type = recipients.length > 1 ? ChannelType.GROUP_DM : ChannelType.DM;
+        const type = recipients.length === 1 ? ChannelType.DM : ChannelType.GROUP_DM;
 
         let channel = null;
         let needsTx = true;
@@ -361,7 +361,7 @@ export class Channel extends BaseClass {
         });
 
         for (const ur of userRecipients) {
-            if (!ur.channel.recipients) continue;
+            if (type !== ChannelType.DM || ur.channel.type !== ChannelType.DM || !ur.channel.recipients) continue;
             const re = ur.channel.recipients.map((r) => r.user_id);
             if (re.length === channelRecipients.length) {
                 if (channelRecipients.every((_) => re.includes(_))) {
@@ -408,12 +408,12 @@ export class Channel extends BaseClass {
         } else {
             await emitEvent({
                 event: "CHANNEL_CREATE",
-                data: recipients.length ? channel_dto.excludedRecipients([creator_user_id]) : channel_dto,
+                data: channel_dto.excludedRecipients([creator_user_id]),
                 user_id: creator_user_id,
             });
         }
 
-        return recipients.length ? channel_dto.excludedRecipients([creator_user_id]) : channel_dto;
+        return channel_dto.excludedRecipients([creator_user_id]);
     }
 
     static async removeRecipientFromChannel(channel: Channel, user_id: string, actor_id: string = user_id, silent = false) {

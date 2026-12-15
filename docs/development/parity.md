@@ -90,6 +90,7 @@ The injected client is Equicord at the commit pinned in `client/vencord.json`, w
 | Feature                                                | Status  | Notes                                                                                                                                                                                                      |
 | ------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Group DM invites                                       | working |                                                                                                                                                                                                            |
+| Group DMs started with no one else                     | working | Like Discord, creating a DM with no other recipients makes a group DM you own, and you can add friends to it later. Only 1:1 DMs are reused; each new group is a new channel.                              |
 | DM voice and video calls with ringing                  | working | Starting a call in the client sends `CALL_CREATE` to the other user.                                                                                                                                       |
 
 ## Messages
