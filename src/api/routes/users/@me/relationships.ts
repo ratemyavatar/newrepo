@@ -2,8 +2,8 @@ import { Request, Response, Router } from "express";
 import { ILike } from "typeorm";
 import { HTTPError } from "lambert-server/HTTPError";
 import { route } from "@spacebar/api/middlewares";
-import { Member, Relationship, User, UserSettingsProtos } from "@spacebar/database";
-import { checkContactSpam } from "@spacebar/api/util";
+import { Channel, Member, Relationship, User, UserSettingsProtos } from "@spacebar/database";
+import { checkContactSpam, sendMessage } from "@spacebar/api/util";
 import {
     Config,
     DiscordApiErrors,
@@ -431,6 +431,8 @@ async function updateRelationship(req: Request, res: Response, friend: User, typ
         incoming_relationship.note = null;
     }
 
+    const acceptedNote = accepting && relationship?.type === RelationshipType.INCOMING_REQUEST ? relationship.note?.trim() || null : null;
+
     if (relationship) {
         if (relationship.type === RelationshipType.OUTGOING_REQUEST) throw new HTTPError("You already sent a friend request");
         if (relationship.type === RelationshipType.BLOCKED) throw new HTTPError("Unblock the user before sending a friend request");
@@ -472,9 +474,16 @@ async function updateRelationship(req: Request, res: Response, friend: User, typ
                 user_id: id,
             } satisfies PresenceUpdateEvent),
         ]);
+        if (acceptedNote)
+            await deliverFriendRequestNote(id, req.user_id, acceptedNote).catch((error) => console.error("[Relationships] couldn't post the friend request note", error));
     }
 
     return res.sendStatus(204);
+}
+
+async function deliverFriendRequestNote(senderId: string, accepterId: string, note: string) {
+    const channel = await Channel.createDMChannel([accepterId], senderId);
+    await sendMessage({ channel_id: channel.id, author_id: senderId, content: note });
 }
 
 export default router;
